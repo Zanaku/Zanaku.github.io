@@ -48,6 +48,7 @@ a { color: var(--accent) }
 .games li { display: flex; align-items: center; border-bottom: 1px solid var(--rule) }
 .games .open { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding-left: 0 }
 .games small { display: block; color: var(--soft) }
+#sources button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--on-accent) }
 .days { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .5rem }
 #home summary { cursor: pointer; color: var(--accent); padding: .5rem 0 }
 
@@ -118,8 +119,10 @@ dialog .stack { display: grid; gap: .5rem }
   </section>
   <section id="saved-section" hidden><h2>Continue</h2><ul class="games" id="saved"></ul></section>
   <section>
-    <h2>Universal</h2>
-    <div class="days" id="universal"></div>
+    <h2>Choose a puzzle</h2>
+    <div class="row" id="sources" role="group" aria-label="Publisher"></div>
+    <p id="about" style="color:var(--soft);margin:.75rem 0"></p>
+    <div class="days" id="puzzles"></div>
   </section>
   <section>
     <h2>The New Yorker and The Guardian</h2>
@@ -139,7 +142,8 @@ dialog .stack { display: grid; gap: .5rem }
       <button>Open link</button>
       <button type="button" id="pick">Open file</button>
     </form>
-    <p style="color:var(--soft);margin-top:.5rem">Works with .puz, .ipuz and .xd files. You can also drop a file anywhere on this page.</p>
+    <p style="color:var(--soft);margin-top:.5rem">Works with .puz, .ipuz, .xd and Crossword Compiler .xml files. You can also drop a file anywhere on this page.</p>
+    <p>Two publishers offer free files that you download first, then open here: <a href="https://crosswordnexus.com/downloads/jonesin/jonesin.puz">this week's Jonesin'</a> and <a href="https://www.private-eye.co.uk/pictures/crossword/download/?C=M;O=D" target="_blank" rel="noopener">Private Eye</a> (choose a .puz file).</p>
     <input type="file" id="file" hidden>
   </section>
 </main>
@@ -238,6 +242,7 @@ function parseFile(buffer) {
   if (new TextDecoder("latin1").decode(bytes.subarray(2, 13)) === "ACROSS&DOWN") return parsePuz(bytes);
   const text = new TextDecoder().decode(bytes).trim();
   if (text.startsWith("{") || text.startsWith("ipuz(")) return parseIpuz(text);
+  if (text.includes("<crossword-compiler")) return parseCompiler(text);
   need(!text.startsWith("<"), "That is a web page, not a puzzle file");
   return parseXd(text);
 }
@@ -259,7 +264,8 @@ function parsePuz(bytes) {
   };
   const title = string().trim(), author = string().trim(), copyright = string().trim();
   const clues = Array.from({ length: count }, string);
-  if (at < bytes.length) string(); // notes
+  const notes = bytes.indexOf(0, at); // Notes are not shown. Some files end in the middle of them.
+  at = notes < 0 ? bytes.length : notes + 1;
   const parts = {};
   while (at + 8 <= bytes.length) {
     const length = u16(at + 4);
@@ -344,6 +350,43 @@ function parseIpuz(text) {
   });
 }
 
+/** Crossword Compiler XML. It lists the squares of each word, and clues refer to words. */
+function parseCompiler(text) {
+  const root = new DOMParser().parseFromString(text, "application/xml");
+  const all = (name, from = root) => [...from.getElementsByTagNameNS("*", name)], number = (e, key) => Number(e.getAttribute(key));
+  const about = name => htmlToText(all(name)[0]?.textContent);
+  const grid = all("grid")[0], width = grid && number(grid, "width"), height = grid && number(grid, "height");
+  need(isInt(width, 1, MAX_SIZE) && isInt(height, 1, MAX_SIZE), "Unreadable Crossword Compiler puzzle");
+  const cells = Array.from({ length: width * height }, () => ({ block: true }));
+  const place = (x, y) => { need(isInt(x, 1, width) && isInt(y, 1, height), "A square lies outside the grid"); return (y - 1) * width + x - 1; };
+  for (const c of all("cell", grid)) {
+    need(!["top", "bottom", "left", "right"].some(side => c.getAttribute(side + "-bar") === "true"), "Grids with bars between squares are not supported");
+    if (["block", "void", "clue"].includes(c.getAttribute("type"))) continue;
+    const solution = c.getAttribute("solution"), label = parseInt(c.getAttribute("number"));
+    cells[place(number(c, "x"), number(c, "y"))] = {
+      ...(solution ? { solution: solution.toUpperCase() } : {}), ...(label ? { number: label } : {}),
+      ...(c.getAttribute("background-shape") === "circle" ? { circled: true } : {}),
+    };
+  }
+  // Squares come as single positions or as ranges, such as x="1-5" y="3". Longer words may list several.
+  const span = (e, key) => {
+    const [from, to = from] = (e.getAttribute(key) ?? "").split("-").map(Number);
+    need(isInt(from, 1, MAX_SIZE) && isInt(to, from, MAX_SIZE), "Unreadable word");
+    return Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  };
+  const words = new Map(all("word").map(w => [w.getAttribute("id"), [w, ...all("cells", w)].filter(e => e.hasAttribute("x")).flatMap(e => span(e, "y").flatMap(y => span(e, "x").map(x => place(x, y))))]));
+  const slots = new Map(findSlots(width, height, cells.map(c => !!c.block), cells.map(c => c.number)).map(s => [label(s), s.cells]));
+  const clues = all("clues").flatMap(list => all("clue", list).map(c => {
+    const at = words.get(c.getAttribute("word")), text = htmlToText(c.textContent), format = c.getAttribute("format");
+    need(at?.length, "A clue has no place in the grid");
+    const way = /across|down/i.exec(all("title", list)[0]?.textContent)?.[0].toLowerCase();
+    const clue = { number: parseInt(c.getAttribute("number")), across: way ? way === "across" : at[1] === at[0] + 1 };
+    // An answer may continue at another number. Both clues then name the whole answer, but each keeps its own squares.
+    return { ...clue, text: format && !text.endsWith(")") ? `${text} (${format})` : text, cells: slots.get(label(clue)) ?? at };
+  }));
+  return validate({ title: about("title"), author: about("creator"), copyright: about("copyright"), width, height, cells, clues });
+}
+
 // ---------------------------------------------------------------- Publishers
 
 const UNIVERSAL = "https://gamedata.services.amuniversal.com/c/uucom/l/U2FsdGVkX18YuMv20%2B8cekf85%2Friz1H%2FzlWW4bn0cizt8yclLsp7UYv34S77X0aXxa513fPTc5RoN2wa0h4ED9QWuBURjkqWgHEZey0WFL8%3D/g/fcx/d/";
@@ -372,6 +415,68 @@ async function loadUniversal(day) {
     clueText: s => (s.across ? across : down).get(s.number),
   });
 }
+
+async function loadIndependent(day) {
+  const name = day.slice(2).replaceAll("-", "");
+  const puzzle = parseCompiler(await (await download(`https://ams.cdn.arkadiumhosted.com/assets/gamesfeed/independent/daily-crossword/c_${name}.xml`)).text());
+  return { ...puzzle, source: "The Independent", title: puzzle.title || "Independent cryptic" };
+}
+
+/**
+ * Simply Daily Puzzles publishes each puzzle as a script that sets one variable. The script runs in a sandboxed
+ * frame, where it cannot touch this page or its saved games.
+ */
+async function loadSimplyDaily(name, folder, prefix, day) {
+  const url = `https://simplydailypuzzles.com/${folder}/puzzles/${day.slice(0, 7)}/${prefix}-${day}.js`;
+  const frame = h("iframe", { hidden: true });
+  frame.setAttribute("sandbox", "allow-scripts");
+  frame.srcdoc = `<script src="${url}"><\/script><script>parent.postMessage(typeof CrosswordPuzzleData === "string" ? CrosswordPuzzleData : "", "*")<\/script>`;
+  let listen, timer;
+  try {
+    const text = await new Promise(resolve => {
+      listen = e => { if (e.source === frame.contentWindow) resolve(e.data); };
+      addEventListener("message", listen);
+      timer = setTimeout(() => resolve(""), 15000);
+      document.body.append(frame);
+    });
+    need(typeof text === "string" && text && text.length < MAX_FILE, "No puzzle found there. It may not be out yet.");
+    return { ...parseCompiler(text), source: "Simply Daily Puzzles", title: `${name}, ${dayLabel(day)}` };
+  } finally {
+    removeEventListener("message", listen);
+    clearTimeout(timer);
+    frame.remove();
+  }
+}
+
+const KEGLER = "https://kegler.gitlab.io/Block_style/";
+async function listKegler() {
+  const page = new DOMParser().parseFromString(await (await download(KEGLER + "index.html")).text(), "text/html");
+  const files = [...page.querySelectorAll('a[href$=".puz"]')].map(a => a.getAttribute("href")).filter(f => /^[\w.-]+$/.test(f));
+  return [...new Set(files)].map(file => {
+    const label = file.slice(0, -4).replaceAll("_", " ");
+    return { label, load: async () => {
+      const puzzle = parseFile(await (await download(KEGLER + file)).arrayBuffer());
+      return { ...puzzle, source: "Kegler's Kryptics", title: puzzle.title || label };
+    } };
+  });
+}
+
+const dayLabel = day => new Date(day + "T12:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+/** The last two weeks of a daily puzzle. */
+const daily = load => () => Array.from({ length: 14 }, (_, i) => {
+  const d = new Date();
+  d.setDate(d.getDate() - i);
+  const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-");
+  return { label: dayLabel(day), load: () => load(day) };
+});
+const SOURCES = [
+  { name: "Universal", about: "American style, every day.", list: daily(loadUniversal) },
+  { name: "Independent", about: "British cryptic, every day.", list: daily(loadIndependent) },
+  { name: "Simply Daily", about: "General knowledge and wordplay, every day.", list: daily(day => loadSimplyDaily("Daily Crossword", "daily-crossword", "dc1", day)) },
+  { name: "Simply Daily Quick", about: "Smaller British quick crossword, every day.", list: daily(day => loadSimplyDaily("Quick Crossword", "daily-quick-crossword", "dq1", day)) },
+  { name: "Simply Daily Cryptic", about: "British cryptic, every day.", list: daily(day => loadSimplyDaily("Cryptic Crossword", "daily-cryptic-crossword", "dc1", day)) },
+  { name: "Kegler's Kryptics", about: "An archive of American cryptics.", list: listKegler },
+];
 
 async function loadNewYorker(id) {
   const { data } = await (await download(NEW_YORKER + id)).json();
@@ -1521,12 +1626,21 @@ addEventListener("drop", e => { const file = e.dataTransfer?.files[0]; if (file)
 $("bookmarklet").href = bookmarklet;
 $("bookmarklet").onclick = e => { e.preventDefault(); toast("Drag this to your bookmarks bar. Then click it on a puzzle page."); };
 $("copy-bookmarklet").onclick = () => Promise.resolve().then(() => navigator.clipboard.writeText(bookmarklet)).then(() => toast("Bookmark copied"), () => toast("Copying was blocked by the browser"));
-$("universal").append(...Array.from({ length: 14 }, (_, i) => {
-  const d = new Date();
-  d.setDate(d.getDate() - i);
-  const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-");
-  return h("button", { textContent: d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }), onclick: () => openPuzzle(() => loadUniversal(day)) });
-}));
+let shownSource;
+async function showSource(source) {
+  for (const b of $("sources").children) b.setAttribute("aria-pressed", b.textContent === source.name);
+  $("about").textContent = source.about;
+  $("puzzles").replaceChildren();
+  write("crosstalk:source", source.name);
+  shownSource = source;
+  const current = () => shownSource === source;
+  try {
+    const list = await source.list();
+    if (current()) $("puzzles").replaceChildren(...list.map(p => h("button", { textContent: p.label, onclick: () => openPuzzle(p.load) })));
+  } catch (e) { if (current()) toast(message(e)); }
+}
+$("sources").append(...SOURCES.map(s => h("button", { textContent: s.name, onclick: () => showSource(s) })));
+showSource(SOURCES.find(s => s.name === read("crosstalk:source")) ?? SOURCES[0]);
 
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveNow(); else if (game) { game.session.refresh(); render(); } });
 addEventListener("pagehide", saveNow);
