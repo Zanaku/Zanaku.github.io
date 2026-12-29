@@ -1,0 +1,1555 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="color-scheme" content="light dark">
+<title>Crosstalk</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 3'%3E%3Cpath fill='%232F4B7C' d='M0 0h3v3H0z'/%3E%3Cpath fill='%23fff' d='M.1.1h.8v.8H.1zM1.1.1h.8v.8h-.8zM.1 1.1h.8v.8H.1zM2.1 1.1h.8v.8h-.8zM1.1 2.1h.8v.8h-.8zM2.1 2.1h.8v.8h-.8z'/%3E%3Cpath fill='%23FFD166' d='M2.1.1h.8v.8h-.8zM.1 2.1h.8v.8H.1z'/%3E%3C/svg%3E">
+<style>
+:root {
+  --page: #f4f6f9; --panel: #fff; --ink: #14181f; --soft: #555d6b; --rule: #cfd5de; --accent: #2f4b7c; --on-accent: #fff;
+  --square: #fff; --block: #1b1f27; --line: #8a909c; --word: #d5e3f8; --selected: #ffd166; --on-selected: #14181f;
+  --wrong: #c62828; --revealed: #6a4fb3; --key: #dfe4ec; --alert: #fbe3df; --on-alert: #6b1a10;
+  --p1: #1f5fae; --p2: #b3462b; --p3: #1c7a53; --p4: #8a3a94; --p5: #8a6100; --p6: #0f7484; --p7: #b02a63; --p8: #56621b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #12151b; --panel: #1b1f27; --ink: #f1f3f7; --soft: #aab2c0; --rule: #363d4a; --accent: #a9c7f7; --on-accent: #10294f;
+    --square: #262b35; --block: #0a0c10; --line: #555d6c; --word: #38496a;
+    --wrong: #ff8a80; --revealed: #c3b1ff; --key: #363d4a; --alert: #4b211b; --on-alert: #ffd9d2;
+    --p1: #8ab8f5; --p2: #f5a08a; --p3: #7fd6ae; --p4: #e0a0e8; --p5: #ebc05c; --p6: #7ed3e0; --p7: #f59abf; --p8: #c5d27a;
+  }
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html, body { height: 100% }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.45 system-ui, sans-serif }
+h1, h2, .clue-text { font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif }
+h1 { font-size: 2.25rem; line-height: 1.1; margin: 0 }
+h2 { font-size: 1.25rem; margin: 0 0 .75rem }
+p { margin: 0 0 .75rem }
+button, input { font: inherit; color: inherit }
+button, .button { min-height: 44px; padding: .5rem 1rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); cursor: pointer }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent) }
+button.plain { border-color: transparent; background: none; color: var(--accent) }
+button:disabled { opacity: .5; cursor: default }
+input { min-height: 44px; min-width: 0; width: 100%; padding: .5rem .75rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel) }
+label { display: block; margin-bottom: .75rem }
+label span { display: block; margin-bottom: .25rem; color: var(--soft); font-size: .9rem }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+a { color: var(--accent) }
+
+#home { max-width: 46rem; margin: 0 auto; padding: 2.5rem 1rem calc(3rem + env(safe-area-inset-bottom)) }
+#home section { margin-top: 2.25rem }
+.row { display: flex; flex-wrap: wrap; gap: .5rem }
+.row > input { flex: 1 1 12rem; width: auto }
+.games { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule) }
+.games li { display: flex; align-items: center; border-bottom: 1px solid var(--rule) }
+.games .open { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding-left: 0 }
+.games small { display: block; color: var(--soft) }
+.days { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .5rem }
+#home summary { cursor: pointer; color: var(--accent); padding: .5rem 0 }
+
+#play { height: 100dvh; display: grid; grid-template: "head" auto "status" auto "board" minmax(0, 1fr) "bar" auto "keys" auto / minmax(0, 1fr); padding-bottom: env(safe-area-inset-bottom) }
+#head { grid-area: head; display: flex; align-items: center; padding: .25rem; gap: .25rem }
+#title { flex: 1; min-width: 0; font-size: 1.1rem; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+#head button { padding: .5rem .75rem; white-space: nowrap }
+#status { grid-area: status }
+#notice { background: var(--alert); color: var(--on-alert); padding: .4rem 1rem; font-size: .95rem }
+#players { display: flex; flex-wrap: wrap; gap: .1rem 1rem; padding: .25rem 1rem; font-size: .9rem }
+#players i { display: inline-block; width: .65rem; height: .65rem; border-radius: 50%; margin-right: .4rem }
+#board { grid-area: board; overflow: auto; display: flex; padding: .25rem }
+#grid { margin: auto; flex: none; display: block; touch-action: manipulation; user-select: none; -webkit-user-select: none }
+#grid:focus-visible { outline-offset: 0 }
+#grid .s { fill: var(--square); stroke: var(--line); stroke-width: 1 }
+#grid .block .s { fill: var(--block) }
+#grid .word .s { fill: var(--word) }
+#grid .selected .s { fill: var(--selected) }
+#grid .o { fill: none; stroke: var(--soft) }
+#grid .n { font: 10px system-ui, sans-serif; fill: var(--soft) }
+#grid .l { font: 500 23px system-ui, sans-serif; text-anchor: middle; fill: var(--ink) }
+#grid .selected .n, #grid .selected .l { fill: var(--on-selected) !important }
+#grid .x { stroke: var(--wrong); stroke-width: 1.5 }
+#grid .c { fill: none; stroke-width: 3 }
+#bar { grid-area: bar; display: flex; align-items: center; min-height: 60px; background: var(--word) }
+#bar button { border: 0; background: none; font-size: 1.5rem; align-self: stretch }
+#bar #clue { flex: 1; min-width: 0; text-align: left; font-size: 1.1rem; line-height: 1.3; padding: .4rem 0; max-height: 8rem; overflow: auto }
+#bar b { margin-right: .5rem; font-family: system-ui, sans-serif }
+#keys { grid-area: keys; padding: 4px; display: grid; gap: 6px; background: var(--page) }
+#keys div { display: flex; gap: 4px }
+#keys div:nth-child(2) { padding: 0 5% }
+#keys button { flex: 2 1 0; min-width: 0; height: 48px; padding: 0; border: 0; background: var(--key); font-size: 1.15rem; touch-action: manipulation }
+#keys button.wide { flex-grow: 3; font-size: .85rem }
+#lists { display: none }
+.list { overflow: auto; min-height: 0 }
+.list h2 { position: sticky; top: 0; background: var(--page); margin: 0; padding: .5rem }
+.list button { display: flex; width: 100%; min-height: 36px; gap: .6rem; border: 0; background: none; text-align: left; padding: .35rem .5rem; border-radius: 4px }
+.list button b { min-width: 1.6rem; text-align: right }
+.list button.done { color: var(--soft) }
+.list button.now { background: var(--word) }
+@media (min-width: 900px) {
+  #play { grid-template: "head head" auto "status status" auto "bar lists" auto "board lists" minmax(0, 1fr) "keys lists" auto / minmax(0, 1.25fr) minmax(0, 1fr); column-gap: 1rem; padding: 0 1rem 1rem }
+  #lists { grid-area: lists; display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; min-height: 0 }
+  #bar { border-radius: 6px }
+}
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) { #keys { display: none } }
+
+dialog { width: min(26rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); color: var(--ink); padding: 1.25rem }
+dialog::backdrop { background: rgb(0 0 0 / .5) }
+dialog .row { justify-content: flex-end; margin-top: 1rem }
+dialog .stack { display: grid; gap: .5rem }
+.code { font: 600 1.6rem/1.3 ui-monospace, monospace; letter-spacing: .06em; user-select: all }
+.error { color: var(--wrong) }
+#toast { position: fixed; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom)); translate: -50% 0; width: max-content; max-width: calc(100vw - 2rem); background: var(--ink); color: var(--page); padding: .75rem 1rem; border-radius: 6px; z-index: 5 }
+</style>
+</head>
+<body>
+<main id="home">
+  <h1>Crosstalk</h1>
+  <p style="color:var(--soft);margin-top:.5rem">Crosswords, solved together.</p>
+  <section>
+    <h2>Join a room</h2>
+    <form class="row" id="join-form">
+      <input id="join-code" aria-label="Room code" placeholder="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16">
+      <input id="join-name" aria-label="Your name" placeholder="Your name" autocomplete="nickname" maxlength="24">
+      <button class="primary">Join</button>
+    </form>
+  </section>
+  <section id="saved-section" hidden><h2>Continue</h2><ul class="games" id="saved"></ul></section>
+  <section>
+    <h2>Universal</h2>
+    <div class="days" id="universal"></div>
+  </section>
+  <section>
+    <h2>The New Yorker and The Guardian</h2>
+    <p>These sites do not let other pages read their puzzle pages. A bookmark can pass the puzzle over instead.</p>
+    <p class="row"><a class="button" id="bookmarklet" draggable="true">Send to Crosstalk</a></p>
+    <details>
+      <summary>How to set it up</summary>
+      <p>On a computer, drag the button above to your bookmarks bar. Then open a puzzle on newyorker.com or theguardian.com and click the bookmark.</p>
+      <p>On a phone, tap "Copy bookmark". Bookmark any page, then edit that bookmark and paste the text over its address. On the puzzle page, type the bookmark's name in the address bar and pick it.</p>
+      <button id="copy-bookmarklet">Copy bookmark</button>
+    </details>
+  </section>
+  <section>
+    <h2>Your own puzzle</h2>
+    <form class="row" id="link-form">
+      <input id="link" aria-label="Link to a puzzle file, or a New Yorker puzzle ID" placeholder="Link to a puzzle file, or a New Yorker puzzle ID" autocomplete="off" spellcheck="false">
+      <button>Open link</button>
+      <button type="button" id="pick">Open file</button>
+    </form>
+    <p style="color:var(--soft);margin-top:.5rem">Works with .puz, .ipuz and .xd files. You can also drop a file anywhere on this page.</p>
+    <input type="file" id="file" hidden>
+  </section>
+</main>
+
+<main id="play" hidden>
+  <header id="head">
+    <button class="plain" id="back" aria-label="Back">←</button>
+    <h1 id="title"></h1>
+    <button class="plain" id="zoom" aria-label="Zoom">1×</button>
+    <button class="plain" id="share">Play together</button>
+    <button class="plain" id="menu" aria-label="More options">⋮</button>
+  </header>
+  <div id="status"><div id="notice" role="status" hidden></div><div id="players"></div></div>
+  <div id="board"></div>
+  <div id="bar">
+    <button id="previous" aria-label="Previous clue">‹</button>
+    <button id="clue" class="clue-text" aria-live="polite" title="Change direction"></button>
+    <button id="next" aria-label="Next clue">›</button>
+  </div>
+  <div id="keys"></div>
+  <div id="lists"><div class="list" id="across"></div><div class="list" id="down"></div></div>
+</main>
+<dialog id="dialog"></dialog>
+<div id="toast" role="alert" hidden></div>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------- Puzzles
+// Puzzles, boards and messages use the same JSON as the Android app, so both can share a room.
+// Fields with default values may be missing.
+
+const MAX_SIZE = 60, MAX_FILE = 8 * 1024 * 1024;
+class PuzzleError extends Error {}
+const need = (ok, message) => { if (!ok) throw new PuzzleError(message); };
+const isInt = (n, low, high) => Number.isInteger(n) && n >= low && n <= high;
+const isText = v => v == null || typeof v === "string";
+const isLetter = c => /^[\p{L}\p{Nd}]$/u.test(c);
+const isValue = v => typeof v === "string" && v.length <= 12 && [...v].every(isLetter) && v === v.toUpperCase();
+const htmlToText = html => new DOMParser().parseFromString(html ?? "", "text/html").body.textContent.replace(/\s+/g, " ").trim();
+const label = clue => clue.number + (clue.across ? "A" : "D");
+const byList = (a, b) => b.across - a.across || a.number - b.number;
+
+/** Throws if a puzzle is malformed. Used on everything that comes from a file or another player. */
+function validate(p) {
+  need(p && typeof p === "object" && isInt(p.width, 1, MAX_SIZE) && isInt(p.height, 1, MAX_SIZE), "Unsupported grid size");
+  need([p.title, p.author, p.copyright, p.source].every(isText), "Unreadable puzzle");
+  need(Array.isArray(p.cells) && p.cells.length === p.width * p.height, "The grid has the wrong size");
+  need(p.cells.every(c => c && isText(c.solution) && (c.number == null || Number.isInteger(c.number))), "Unreadable grid");
+  need(p.cells.some(c => !c.block), "The grid has no squares to fill");
+  need(Array.isArray(p.clues) && p.clues.length, "The puzzle has no clues");
+  for (const c of p.clues) {
+    need(c && Number.isInteger(c.number) && typeof c.across === "boolean" && typeof c.text === "string", "Unreadable clue");
+    need(Array.isArray(c.cells) && c.cells.length && c.cells.every(i => p.cells[i] && !p.cells[i].block), `Clue ${label(c)} points outside the grid`);
+  }
+  return p;
+}
+const validBoard = (cells, puzzle) => Array.isArray(cells) && cells.length === puzzle.cells.length && cells.every(validState);
+const validState = c => c && (c.value === undefined || isValue(c.value)) && (c.by == null || Number.isInteger(c.by));
+
+/** Every word of two or more letters, by number, across before down. */
+function findSlots(width, height, block, numbers) {
+  const open = (x, y) => x >= 0 && y >= 0 && x < width && y < height && !block[y * width + x];
+  const slots = [];
+  let next = 1;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    if (!open(x, y)) continue;
+    const across = !open(x - 1, y) && open(x + 1, y), down = !open(x, y - 1) && open(x, y + 1);
+    if (!across && !down) continue;
+    const number = numbers ? numbers[y * width + x] : next++;
+    if (!number) continue;
+    const walk = (dx, dy) => { const cells = []; for (let a = x, b = y; open(a, b); a += dx, b += dy) cells.push(b * width + a); return cells; };
+    if (across) slots.push({ number, across: true, cells: walk(1, 0) });
+    if (down) slots.push({ number, across: false, cells: walk(0, 1) });
+  }
+  return slots;
+}
+
+/** [clueText] receives a slot and its position, and returns its clue. */
+function assemble({ width, height, block, solution, circled = () => false, numbers, clueText, ...about }) {
+  const slots = findSlots(width, height, block, numbers);
+  const first = new Map(slots.map(s => [s.cells[0], s.number]));
+  return validate({
+    ...about, width, height,
+    cells: block.map((b, i) => b ? { block: true } : {
+      ...(solution(i) ? { solution: solution(i).toUpperCase() } : {}),
+      ...(first.has(i) ? { number: first.get(i) } : {}),
+      ...(circled(i) ? { circled: true } : {}),
+    }),
+    clues: slots.map((s, i) => ({ number: s.number, across: s.across, text: clueText(s, i) ?? "", cells: s.cells })),
+  });
+}
+
+function parseFile(buffer) {
+  need(buffer.byteLength <= MAX_FILE, "That file is too large to be a puzzle");
+  const bytes = new Uint8Array(buffer);
+  if (new TextDecoder("latin1").decode(bytes.subarray(2, 13)) === "ACROSS&DOWN") return parsePuz(bytes);
+  const text = new TextDecoder().decode(bytes).trim();
+  if (text.startsWith("{") || text.startsWith("ipuz(")) return parseIpuz(text);
+  need(!text.startsWith("<"), "That is a web page, not a puzzle file");
+  return parseXd(text);
+}
+
+/** Across Lite, including rebus (GRBS, RTBL) and circles (GEXT). */
+function parsePuz(bytes) {
+  need(bytes.length > 0x34, "The puzzle file is cut short");
+  const latin = new TextDecoder("latin1"), decoder = bytes[0x18] >= 0x32 ? new TextDecoder() : latin;
+  const u16 = at => bytes[at] | bytes[at + 1] << 8;
+  const width = bytes[0x2c], height = bytes[0x2d], size = width * height, count = u16(0x2e), scrambled = u16(0x32) !== 0;
+  const answers = latin.decode(bytes.subarray(0x34, 0x34 + size));
+  let at = 0x34 + size * 2;
+  const string = () => {
+    const end = bytes.indexOf(0, at);
+    need(end >= 0 && at <= bytes.length, "The puzzle file is cut short");
+    const text = decoder.decode(bytes.subarray(at, end));
+    at = end + 1;
+    return text;
+  };
+  const title = string().trim(), author = string().trim(), copyright = string().trim();
+  const clues = Array.from({ length: count }, string);
+  if (at < bytes.length) string(); // notes
+  const parts = {};
+  while (at + 8 <= bytes.length) {
+    const length = u16(at + 4);
+    parts[latin.decode(bytes.subarray(at, at + 4))] = bytes.subarray(at + 8, at + 8 + length);
+    at += 9 + length;
+  }
+  const table = new Map(decoder.decode(parts.RTBL ?? new Uint8Array()).split(";").filter(e => e.includes(":")).map(e => [parseInt(e), e.slice(e.indexOf(":") + 1)]));
+  const block = [...answers].map(c => c === "." || c === ":");
+  const slots = findSlots(width, height, block).length;
+  need(slots === count, `The grid needs ${slots} clues but the file has ${count}`);
+  return assemble({
+    title, author, copyright, width, height, block,
+    solution: i => scrambled ? null : table.get((parts.GRBS?.[i] ?? 0) - 1) ?? answers[i],
+    circled: i => (parts.GEXT?.[i] & 0x80) !== 0 && !!parts.GEXT,
+    clueText: (_, i) => clues[i],
+  });
+}
+
+/** The plain-text xd format (https://github.com/century-arcade/xd). The New Yorker serves this. */
+function parseXd(text) {
+  const lines = text.split(/\r?\n/).map(l => l.trim()), named = lines.some(l => l.startsWith("## "));
+  const names = ["metadata", "grid", "clues", "notes"], sections = {};
+  let current, blanks = 2;
+  for (const line of lines) {
+    if (!line) { blanks++; continue; }
+    if (line.startsWith("## ")) current = line.slice(3).trim().toLowerCase();
+    else {
+      if (!named && blanks >= 2) current = names.shift();
+      if (current) (sections[current] ??= []).push(line);
+    }
+    blanks = 0;
+  }
+  const meta = Object.fromEntries((sections.metadata ?? []).filter(l => l.includes(":")).map(l => [l.slice(0, l.indexOf(":")).trim().toLowerCase(), l.slice(l.indexOf(":") + 1).trim()]));
+  const rows = (sections.grid ?? []).map(r => [...r]);
+  need(rows.length, "No grid found in the puzzle");
+  const width = Math.max(...rows.map(r => r.length)), height = rows.length;
+  const chars = rows.flatMap(r => [...r, ...Array(width - r.length).fill("#")]);
+  const rebus = new Map((meta.rebus ?? "").split(/[ ,]+/).filter(e => e.includes("=")).map(e => [e.slice(0, e.indexOf("=")), e.slice(e.indexOf("=") + 1)]));
+  const design = (sections.design ?? []).filter(l => l.length === width && !l.includes("style") && !l.includes("{")).join("");
+  const lowercaseIsCircle = meta.special?.toLowerCase() === "circle";
+  // Publishers mark black squares differently: "#" is usual, and The New Yorker uses ".".
+  const block = chars.map(c => !isLetter(c) && !rebus.has(c));
+  const clues = new Map();
+  for (const line of sections.clues ?? []) {
+    const m = /^([AD])(\d+)\.\s*(.*)$/.exec(line);
+    if (!m) continue;
+    const end = m[3].lastIndexOf(" ~ ");
+    clues.set(m[2] + m[1], (end < 0 ? m[3] : m[3].slice(0, end)).replace(/\{([/*\-_~^])(.*?)\1\}/g, "$2").trim());
+  }
+  need(clues.size, "No clues found in the puzzle");
+  const places = new Set(findSlots(width, height, block).map(label));
+  const lost = [...clues.keys()].filter(k => !places.has(k)).length;
+  need(!lost, `The grid does not match the clues (${lost} clues have no place in it)`);
+  return assemble({
+    title: htmlToText(meta.title), author: htmlToText(meta.author), copyright: (meta.copyright ?? "").replace(/^[ ©]+|[ ©]+$/g, ""),
+    width, height, block,
+    solution: i => rebus.get(chars[i]) ?? chars[i],
+    circled: i => (design.length === chars.length && !"#.".includes(design[i])) || (lowercaseIsCircle && chars[i] !== chars[i].toUpperCase()),
+    clueText: s => clues.get(label(s)),
+  });
+}
+
+/** The open JSON format from ipuz.org. */
+function parseIpuz(text) {
+  let root;
+  try { root = JSON.parse(text.replace(/^ipuz\(/, "").replace(/\)$/, "")); } catch { throw new PuzzleError("Unreadable ipuz puzzle"); }
+  need(JSON.stringify(root.kind ?? "").includes("crossword"), "This ipuz file is not a crossword");
+  const width = Number(root.dimensions?.width), height = Number(root.dimensions?.height), mark = String(root.block ?? "#");
+  need(isInt(width, 1, MAX_SIZE) && isInt(height, 1, MAX_SIZE), "Unsupported grid size");
+  const grid = key => Array.from({ length: width * height }, (_, i) => root[key]?.[Math.floor(i / width)]?.[i % width] ?? null);
+  const squares = grid("puzzle"), labels = squares.map(s => s && typeof s === "object" ? s.cell : s);
+  const solutions = grid("solution").map(s => s && typeof s === "object" ? s.value : s);
+  const texts = way => new Map((Object.entries(root.clues ?? {}).find(([k]) => k.split(":")[0] === way)?.[1] ?? []).map(c => Array.isArray(c) ? [Number(c[0]), c[1]] : [Number(c?.number), c?.clue]));
+  const across = texts("Across"), down = texts("Down");
+  return assemble({
+    title: htmlToText(root.title), author: htmlToText(root.author), copyright: htmlToText(root.copyright), width, height,
+    block: squares.map((s, i) => s === null || String(labels[i]) === mark),
+    numbers: labels.map(l => parseInt(l) || 0),
+    solution: i => typeof solutions[i] === "string" && solutions[i].trim() && solutions[i] !== "0" ? solutions[i] : null,
+    circled: i => squares[i]?.style?.shapebg === "circle",
+    clueText: s => htmlToText(String((s.across ? across : down).get(s.number) ?? "")),
+  });
+}
+
+// ---------------------------------------------------------------- Publishers
+
+const UNIVERSAL = "https://gamedata.services.amuniversal.com/c/uucom/l/U2FsdGVkX18YuMv20%2B8cekf85%2Friz1H%2FzlWW4bn0cizt8yclLsp7UYv34S77X0aXxa513fPTc5RoN2wa0h4ED9QWuBURjkqWgHEZey0WFL8%3D/g/fcx/d/";
+const NEW_YORKER = "https://puzzles-games-api.gp-prod.conde.digital/api/v1/games/";
+const UUID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/;
+
+async function download(url, unreachable) {
+  let response;
+  try { response = await fetch(url, { credentials: "omit" }); } catch { throw new PuzzleError(unreachable ?? "Could not reach that site. Check your internet connection."); }
+  if ([401, 402, 403].includes(response.status)) throw new PuzzleError(`The publisher refused access (HTTP ${response.status}).`);
+  if ([404, 410].includes(response.status)) throw new PuzzleError(`No puzzle found there (HTTP ${response.status}).`);
+  need(response.ok, `The site returned HTTP ${response.status}.`);
+  return response;
+}
+
+async function loadUniversal(day) {
+  const data = await (await download(`${UNIVERSAL}${day}/data.json`)).json();
+  const field = key => { const raw = String(data[key] ?? ""); try { return decodeURIComponent(raw).trim(); } catch { return raw.trim(); } };
+  const width = Number(field("Width")), height = Number(field("Height")), answers = field("AllAnswer");
+  need(isInt(width, 1, MAX_SIZE) && answers.length === width * height, "The Universal grid has the wrong size");
+  const texts = key => new Map(String(data[key] ?? "").split(/\r?\n/).filter(l => l.includes("|")).map(l => [parseInt(l), l.slice(l.indexOf("|") + 1).trim()]));
+  const across = texts("AcrossClue"), down = texts("DownClue"), editor = field("Editor");
+  return assemble({
+    title: field("Title"), author: field("Author") + (editor && ` / Ed. ${editor}`), copyright: field("Copyright"), source: "Universal",
+    width, height, block: [...answers].map(c => c === "-"), solution: i => answers[i],
+    clueText: s => (s.across ? across : down).get(s.number),
+  });
+}
+
+async function loadNewYorker(id) {
+  const { data } = await (await download(NEW_YORKER + id)).json();
+  need(typeof data === "string", "The New Yorker returned no puzzle data");
+  const puzzle = parseXd(data);
+  return { ...puzzle, source: "The New Yorker", title: puzzle.title || "The New Yorker" };
+}
+
+function parseGuardian(data) {
+  const width = data?.dimensions?.cols, height = data?.dimensions?.rows;
+  need(isInt(width, 1, MAX_SIZE) && isInt(height, 1, MAX_SIZE) && Array.isArray(data.entries), "Unreadable Guardian puzzle");
+  const cells = Array.from({ length: width * height }, () => ({ block: true }));
+  const clues = data.entries.map(e => {
+    const across = e.direction === "across", { x, y } = e.position ?? {};
+    need(isInt(x, 0, width - 1) && isInt(y, 0, height - 1) && isInt(e.length, 1, across ? width - x : height - y), `Clue ${e.number} runs off the grid`);
+    const places = Array.from({ length: e.length }, (_, i) => across ? y * width + x + i : (y + i) * width + x);
+    places.forEach((at, i) => {
+      if (cells[at].block) cells[at] = {};
+      if (e.solution?.length === e.length) cells[at].solution ??= e.solution[i].toUpperCase();
+      if (i === 0) cells[at].number ??= e.number;
+    });
+    return { number: e.number, across, text: htmlToText(e.clue), cells: places };
+  });
+  clues.sort((a, b) => a.number - b.number || b.across - a.across);
+  return validate({ title: String(data.name ?? "The Guardian"), author: String(data.creator?.name ?? ""), source: "The Guardian", width, height, cells, clues });
+}
+
+/** Runs on the publisher's page, where it may read the puzzle, and opens this page with the result. */
+function sendToCrosstalk(app) {
+  const go = hash => { if (app) location.href = app + hash; else prompt("Copy this into Crosstalk's “Open link” box:", hash.slice(5)); };
+  const island = document.querySelector("gu-island[name=CrosswordComponent]");
+  if (island) {
+    if (app) go("#guardian=" + encodeURIComponent(JSON.stringify(JSON.parse(island.getAttribute("props")).data)));
+    else alert("Guardian puzzles need Crosstalk to be opened from a web address, not from a file.");
+    return;
+  }
+  fetch(location.href).then(r => r.text()).then(t => {
+    const id = /"id":"([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})"/.exec(t);
+    if (id && /(^|\.)newyorker\.com$/.test(location.hostname)) go("#tny=" + id[1]); else alert("No crossword found on this page. Open a puzzle first.");
+  });
+}
+const PAGE = location.protocol.startsWith("http") ? location.origin + location.pathname : "";
+const bookmarklet = "javascript:" + encodeURIComponent(`(${sendToCrosstalk})(${JSON.stringify(PAGE)})`);
+
+// ---------------------------------------------------------------- Game rules
+
+function accepts(cell, value) {
+  const s = cell.solution;
+  return !!s && !!value && (value === s || (value.length === 1 && s.length > 1 && s.startsWith(value)));
+}
+const isSolved = (puzzle, cells) => puzzle.cells.every((c, i) => c.block || accepts(c, cells[i].value));
+
+/** The rules for changing a board. Each operation returns only the squares it changed. */
+class Game {
+  constructor(puzzle, cells) {
+    this.puzzle = puzzle;
+    this.cells = cells?.slice() ?? puzzle.cells.map(() => ({}));
+  }
+  open(i) { return Number.isInteger(i) && !!this.puzzle.cells[i] && !this.puzzle.cells[i].block; }
+  put(i, next) {
+    const old = this.cells[i];
+    if ((old.value ?? "") === (next.value ?? "") && old.by === next.by && !old.wrong === !next.wrong && !old.revealed === !next.revealed) return {};
+    this.cells[i] = next;
+    return { [i]: next };
+  }
+  fill(i, value, by) {
+    if (!this.open(i) || this.cells[i].revealed || !isValue(value)) return {};
+    return this.put(i, value ? { value, ...(by ? { by } : {}) } : {});
+  }
+  check(targets) {
+    return Object.assign({}, ...targets.filter(i => this.open(i)).map(i => {
+      const { wrong, ...rest } = this.cells[i], cell = this.puzzle.cells[i];
+      return this.put(i, rest.value && cell.solution && !accepts(cell, rest.value) ? { ...rest, wrong: true } : rest);
+    }));
+  }
+  reveal(targets) {
+    return Object.assign({}, ...targets.filter(i => this.open(i)).map(i => {
+      const cell = this.puzzle.cells[i];
+      return !cell.solution || accepts(cell, this.cells[i].value) ? {} : this.put(i, { value: cell.solution, revealed: true });
+    }));
+  }
+}
+
+class SoloSession {
+  constructor(puzzle, cells) {
+    this.game = new Game(puzzle, cells);
+    this.state = { puzzle, cells: this.game.cells, players: [], connection: "solo" };
+    this.changed = () => {};
+  }
+  apply(changes) {
+    if (!Object.keys(changes).length) return;
+    this.state = { ...this.state, cells: this.game.cells.slice() };
+    this.changed();
+  }
+  fill(i, value) { this.apply(this.game.fill(i, value)); }
+  check(cells) { this.apply(this.game.check(cells)); }
+  reveal(cells) { this.apply(this.game.reveal(cells)); }
+  moveTo() {}
+  refresh() {}
+  close() {}
+}
+
+// ---------------------------------------------------------------- Rooms
+// One player hosts the room and the others connect to them directly. The first message from a player must
+// be "join". The order in which the host applies edits is final.
+
+const VERSION = 2, MAX_PLAYERS = 12, MAX_LINKS = 32;
+const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", CODE_LENGTH = 10;
+const SIGNALING = window.CROSSTALK_SIGNALING ?? "wss://0.peerjs.com/";
+const ICE = window.CROSSTALK_ICE ?? [
+  { urls: "stun:stun.l.google.com:19302" },
+  { urls: ["turn:eu-0.turn.peerjs.com:3478", "turn:us-0.turn.peerjs.com:3478"], username: "peerjs", credential: "peerjsp" },
+];
+// Public message brokers, for players who cannot reach each other directly. They only see encrypted messages.
+const RELAYS = window.CROSSTALK_RELAYS ?? ["wss://broker.hivemq.com:8884/mqtt", "wss://broker.emqx.io:8084/mqtt"];
+const DIRECT_MS = window.CROSSTALK_DIRECT_MS ?? 5000; // how long a direct connection may take before a relay is tried too
+const VERSIONS = "The host has a different version of the app. Update both.";
+
+function newCode() {
+  let code = "";
+  while (code.length < CODE_LENGTH) {
+    const n = crypto.getRandomValues(new Uint8Array(1))[0];
+    if (n < 256 - 256 % ALPHABET.length) code += ALPHABET[n % ALPHABET.length];
+  }
+  return code;
+}
+function normalizeCode(text) {
+  const code = text.toUpperCase().replace(/[^\p{L}\p{N}]/gu, "");
+  return code.length === CODE_LENGTH && [...code].every(c => ALPHABET.includes(c)) ? code : null;
+}
+const formatCode = code => code.slice(0, 5) + "-" + code.slice(5);
+const newToken = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
+const retryDelay = failures => Math.min(500 * 2 ** Math.min(failures, 5), 15000);
+
+/**
+ * Secrets derived from a room code. The signalling service is run by strangers. It sees the connection
+ * details but cannot sign them, so it can neither join a room nor sit between two players.
+ */
+async function roomKeys(code) {
+  const utf8 = new TextEncoder(), hmac = (key, text) => key(utf8.encode(text));
+  const password = hmacKey(utf8.encode(code));
+  // PBKDF2 with 100,000 rounds, for a single 32-byte block.
+  let round = password(new Uint8Array([...utf8.encode("crosstalk-room-v2"), 0, 0, 0, 1]));
+  const bits = round.slice();
+  for (let i = 1; i < 100000; i++) {
+    round = password(round);
+    for (let j = 0; j < 32; j++) bits[j] ^= round[j];
+  }
+  const master = hmacKey(bits), key = hmacKey(hmac(master, "signalling"));
+  const hostId = "crosstalk-" + [...hmac(master, "host id").slice(0, 16)].map(b => b.toString(16).padStart(2, "0")).join("");
+  return { hostId, sign: async text => btoa(String.fromCharCode(...hmac(key, text))), box: sealedBox(hmacKey(hmac(master, "relay encryption")), hmacKey(hmac(master, "relay signature"))) };
+}
+
+// SHA-256 and HMAC. Browsers only offer their own on https pages, and this page should also work as a
+// downloaded file on a phone.
+const [SHA_K, SHA_START] = (() => {
+  const primes = [];
+  for (let n = 2; primes.length < 64; n++) if (primes.every(p => n % p)) primes.push(n);
+  const fraction = x => (x - Math.floor(x)) * 2 ** 32 | 0;
+  return [Int32Array.from(primes, p => fraction(Math.cbrt(p))), Int32Array.from(primes.slice(0, 8), p => fraction(Math.sqrt(p)))];
+})();
+const shaWords = new Int32Array(64);
+function shaBlock(state, bytes, at) {
+  const w = shaWords;
+  for (let i = 0; i < 16; i++, at += 4) w[i] = bytes[at] << 24 | bytes[at + 1] << 16 | bytes[at + 2] << 8 | bytes[at + 3];
+  for (let i = 16; i < 64; i++) {
+    const x = w[i - 15], y = w[i - 2];
+    w[i] = w[i - 16] + w[i - 7] + ((x >>> 7 | x << 25) ^ (x >>> 18 | x << 14) ^ x >>> 3) + ((y >>> 17 | y << 15) ^ (y >>> 19 | y << 13) ^ y >>> 10) | 0;
+  }
+  let [a, b, c, d, e, f, g, h] = state;
+  for (let i = 0; i < 64; i++) {
+    const t = h + ((e >>> 6 | e << 26) ^ (e >>> 11 | e << 21) ^ (e >>> 25 | e << 7)) + (e & f ^ ~e & g) + SHA_K[i] + w[i] | 0;
+    const u = ((a >>> 2 | a << 30) ^ (a >>> 13 | a << 19) ^ (a >>> 22 | a << 10)) + (a & b ^ a & c ^ b & c) | 0;
+    h = g; g = f; f = e; e = d + t | 0; d = c; c = b; b = a; a = t + u | 0;
+  }
+  state[0] += a; state[1] += b; state[2] += c; state[3] += d; state[4] += e; state[5] += f; state[6] += g; state[7] += h;
+}
+/** Hashes [bytes], continuing from [start], which has already taken in [before] bytes. */
+function sha256(bytes, start = SHA_START, before = 0) {
+  const padded = new Uint8Array(Math.ceil((bytes.length + 9) / 64) * 64), view = new DataView(padded.buffer), state = start.slice();
+  padded.set(bytes);
+  padded[bytes.length] = 0x80;
+  view.setUint32(padded.length - 4, (before + bytes.length) * 8);
+  for (let at = 0; at < padded.length; at += 64) shaBlock(state, padded, at);
+  const out = new Uint8Array(32), result = new DataView(out.buffer);
+  state.forEach((word, i) => result.setInt32(i * 4, word));
+  return out;
+}
+function hmacKey(secret) {
+  const pad = fill => {
+    const block = new Uint8Array(64).fill(fill), state = SHA_START.slice();
+    (secret.length > 64 ? sha256(secret) : secret).forEach((b, i) => block[i] ^= b);
+    shaBlock(state, block, 0);
+    return state;
+  };
+  const inner = pad(0x36), outer = pad(0x5c);
+  return message => sha256(sha256(message, inner, 64), outer, 64);
+}
+
+// Signals are { type, sdp, mid, line }. On the wire they use PeerJS's own format, because the public service
+// drops anything else. Our signature travels in "metadata".
+const signedText = (s, from, to) => `${s.type}|${from}|${to}|${s.line}|${s.mid.length}|${s.mid}|${s.sdp}`;
+async function encodeSignal(keys, s, from, to) {
+  return {
+    type: "data", connectionId: "dc_" + (s.type === "ANSWER" ? to : from),
+    ...(s.type === "CANDIDATE" ? { candidate: { candidate: s.sdp, sdpMid: s.mid, sdpMLineIndex: s.line } } : { sdp: { type: s.type.toLowerCase(), sdp: s.sdp } }),
+    ...(s.type === "OFFER" ? { label: "room", reliable: true, serialization: "raw" } : {}),
+    metadata: { signature: await keys.sign(signedText(s, from, to)) },
+  };
+}
+/** Null if the payload is malformed, was altered, or was not made with this room's code. */
+async function decodeSignal(keys, type, from, to, payload) {
+  const c = payload?.candidate;
+  const s = type === "CANDIDATE" ? { type, sdp: c?.candidate, mid: c?.sdpMid ?? "", line: c?.sdpMLineIndex } : { type, sdp: payload?.sdp?.sdp, mid: "", line: 0 };
+  if (typeof s.sdp !== "string" || typeof s.mid !== "string" || !Number.isInteger(s.line)) return null;
+  return await keys.sign(signedText(s, from, to)) === payload.metadata?.signature ? s : null;
+}
+
+/** A connection to a PeerJS server, which passes small messages between clients by id. */
+class Signaling {
+  constructor(keys, id, token, on) {
+    Object.assign(this, { keys, id, on, closed: false, incoming: Promise.resolve(), outgoing: Promise.resolve() });
+    this.socket = new WebSocket(`${SIGNALING}peerjs?key=peerjs&id=${id}&token=${token}&version=1.5.5`);
+    this.socket.onmessage = e => this.receive(e.data);
+    this.socket.onclose = () => this.fail();
+    this.heartbeat = setInterval(() => this.write({ type: "HEARTBEAT" }), 5000); // the server drops quiet clients
+  }
+  write(message) { if (this.socket.readyState === 1) this.socket.send(JSON.stringify(message)); }
+  receive(text) {
+    let m;
+    try { m = JSON.parse(text); } catch { return; }
+    if (this.closed || !m) return;
+    if (m.type === "OPEN") this.on.ready();
+    else if (["ERROR", "ID-TAKEN", "INVALID-KEY"].includes(m.type)) this.fail();
+    else if (["EXPIRE", "LEAVE"].includes(m.type)) this.on.unreachable?.(m.src);
+    else if (["OFFER", "ANSWER", "CANDIDATE"].includes(m.type) && typeof m.src === "string") {
+      // Checking a signature is asynchronous. The chain keeps messages in order.
+      this.incoming = this.incoming.then(async () => {
+        const signal = await decodeSignal(this.keys, m.type, m.src, this.id, m.payload);
+        if (signal && !this.closed) this.on.signal(signal, m.src);
+      });
+    }
+  }
+  send(signal, to) {
+    this.outgoing = this.outgoing.then(async () => this.write({ type: signal.type, dst: to, payload: await encodeSignal(this.keys, signal, this.id, to) }));
+  }
+  fail() { if (!this.closed) { this.close(); this.on.closed(); } }
+  close() { this.closed = true; clearInterval(this.heartbeat); this.socket.onclose = null; this.socket.close(); }
+}
+
+/** A direct connection to one other player. */
+class PeerLink {
+  constructor(initiator, sendSignal, on) {
+    Object.assign(this, { sendSignal, on, opened: false, closed: false, waiting: [], parts: [], size: 0, tried: new Set(), offered: new Set() });
+    this.connection = new RTCPeerConnection({ iceServers: ICE });
+    this.connection.onicecandidate = ({ candidate: c }) => { if (c?.candidate) this.signalOut({ type: "CANDIDATE", sdp: c.candidate, mid: c.sdpMid ?? "", line: c.sdpMLineIndex ?? 0 }); };
+    this.connection.onconnectionstatechange = () => { if (["failed", "closed"].includes(this.connection.connectionState)) this.fail(); };
+    this.connection.ondatachannel = e => this.use(e.channel);
+    this.timer = setTimeout(() => { if (!this.opened) this.fail(); }, 30000);
+    if (initiator) {
+      this.use(this.connection.createDataChannel("room"));
+      this.attempt(() => this.describe("OFFER"));
+    }
+  }
+  async attempt(step) { try { await step(); } catch { this.fail(); } }
+  signalOut(signal) {
+    if (signal.type === "CANDIDATE") this.tried.add(/ typ (\w+)/.exec(signal.sdp)?.[1]);
+    if (!this.closed) this.sendSignal(signal);
+  }
+  async describe(type) {
+    const d = type === "OFFER" ? await this.connection.createOffer() : await this.connection.createAnswer();
+    // Sent first, so that no candidate can overtake it.
+    this.signalOut({ type, sdp: d.sdp, mid: "", line: 0 });
+    await this.connection.setLocalDescription(d);
+  }
+  signalIn(s) {
+    if (this.closed) return;
+    if (s.type === "CANDIDATE") {
+      this.offered.add(/ typ (\w+)/.exec(s.sdp)?.[1]);
+      const candidate = { candidate: s.sdp, sdpMid: s.mid, sdpMLineIndex: s.line };
+      if (this.connection.remoteDescription) this.connection.addIceCandidate(candidate).catch(() => {}); else this.waiting.push(candidate);
+    } else this.attempt(async () => {
+      await this.connection.setRemoteDescription({ type: s.type.toLowerCase(), sdp: s.sdp });
+      for (const c of this.waiting.splice(0)) this.connection.addIceCandidate(c).catch(() => {});
+      if (s.type === "OFFER") await this.describe("ANSWER");
+    });
+  }
+  use(channel) {
+    this.channel = channel;
+    channel.binaryType = "arraybuffer";
+    const opened = () => { if (!this.opened && !this.closed) { this.opened = true; this.on.open?.(); } };
+    channel.onopen = opened;
+    channel.onclose = () => this.fail();
+    channel.onmessage = e => { opened(); this.receive(new Uint8Array(e.data)); };
+    if (channel.readyState === "open") opened();
+  }
+  /** Data channels only carry small messages reliably, so long ones are split. The first byte is 1 on the last part. */
+  send(text) {
+    if (this.closed || this.channel?.readyState !== "open") return;
+    const bytes = new TextEncoder().encode(text), step = 16384;
+    for (let at = 0; at < bytes.length; at += step) {
+      const body = bytes.subarray(at, at + step), part = new Uint8Array(body.length + 1);
+      part[0] = at + step >= bytes.length ? 1 : 0;
+      part.set(body, 1);
+      this.channel.send(part);
+    }
+  }
+  receive(part) {
+    if (this.closed) return;
+    this.size += part.length;
+    if (!part.length || this.size > 2 * 1024 * 1024) return this.fail();
+    this.parts.push(part.subarray(1));
+    if (part[0] !== 1) return;
+    const whole = new Uint8Array(this.parts.reduce((n, p) => n + p.length, 0));
+    this.parts.reduce((at, p) => (whole.set(p, at), at + p.length), 0);
+    this.parts = []; this.size = 0;
+    this.on.message(new TextDecoder().decode(whole));
+  }
+  fail() { if (!this.closed) { this.close(); this.on.closed(this.opened ? null : "Could not connect directly."); } }
+  /** "host" is a local address, "srflx" a public one and "relay" a relay. */
+  explain(relays) {
+    const list = kinds => [...kinds].sort().join(", ") || "none";
+    return `The devices found each other but could not connect. The public relays did not work either. Put both on the same Wi-Fi, and turn off any VPN. (Here: ${list(this.tried)}. There: ${list(this.offered)}. Relays reached: ${relays}.)`;
+  }
+  close() { this.closed = true; clearTimeout(this.timer); this.connection.close(); }
+}
+
+/** Encrypts with HMAC-SHA256 as a keystream under a random 16-byte nonce, then signs the result. */
+function sealedBox(cipher, signer) {
+  const scramble = (nonce, body) => {
+    const block = new Uint8Array(20), view = new DataView(block.buffer), out = new Uint8Array(body.length);
+    block.set(nonce);
+    for (let at = 0; at < body.length; at += 32) {
+      view.setUint32(16, at / 32);
+      const mask = cipher(block);
+      for (let i = at; i < Math.min(at + 32, body.length); i++) out[i] = body[i] ^ mask[i - at];
+    }
+    return out;
+  };
+  return {
+    seal(value) {
+      const nonce = crypto.getRandomValues(new Uint8Array(16)), body = scramble(nonce, new TextEncoder().encode(JSON.stringify(value)));
+      const signed = new Uint8Array([...nonce, ...body]);
+      return new Uint8Array([...signer(signed), ...signed]);
+    },
+    /** Null unless the message was sealed with the same room code. */
+    open(bytes) {
+      if (bytes.length < 48 || signer(bytes.subarray(32)).some((b, i) => b !== bytes[i])) return null;
+      return JSON.parse(new TextDecoder().decode(scramble(bytes.subarray(32, 48), bytes.subarray(48))));
+    },
+  };
+}
+
+/** Listens on one topic of a public MQTT 3.1.1 broker, and can publish to others. Reconnects by itself. */
+class Mailbox {
+  constructor(url, topic, on) {
+    Object.assign(this, { url, topic, on, failures: 0, ready: false, closed: false });
+    this.connect();
+  }
+  connect() {
+    if (this.closed) return;
+    const text = s => { const b = new TextEncoder().encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+    const socket = this.socket = new WebSocket(this.url, "mqtt");
+    let buffer = new Uint8Array();
+    socket.binaryType = "arraybuffer";
+    socket.onopen = () => this.packet(0x10, [...text("MQTT"), 4, 2, 0, 60, ...text("crosstalk" + newToken().slice(0, 14))]);
+    socket.onmessage = e => {
+      const joined = new Uint8Array(buffer.length + e.data.byteLength);
+      joined.set(buffer);
+      joined.set(new Uint8Array(e.data), buffer.length);
+      buffer = joined;
+      // A packet is a type byte, a length in 7-bit groups, and a body.
+      for (;;) {
+        let at = 1, length = 0, shift = 0;
+        do { if (at >= buffer.length) return; length |= (buffer[at] & 127) << shift; shift += 7; } while (buffer[at++] & 128 && shift < 28);
+        if (length > 4 * 1024 * 1024) return socket.close();
+        if (buffer.length < at + length) return;
+        const type = buffer[0] >> 4, body = buffer.slice(at, at + length);
+        buffer = buffer.slice(at + length);
+        if (type === 2) { if (body[1]) return socket.close(); this.packet(0x82, [0, 1, ...text(this.topic), 0]); }
+        if (type === 9) { this.failures = 0; this.ready = true; this.on.ready?.(); }
+        if (type === 3) this.on.message(body.subarray(2 + (body[0] << 8 | body[1])));
+      }
+    };
+    socket.onclose = () => {
+      this.ready = false;
+      clearInterval(this.heartbeat);
+      this.retry = setTimeout(() => this.connect(), retryDelay(this.failures++));
+    };
+    clearInterval(this.heartbeat);
+    this.heartbeat = setInterval(() => this.packet(0xc0, []), 25000);
+  }
+  packet(type, body) {
+    if (this.socket.readyState !== 1) return;
+    const head = [type];
+    let n = body.length;
+    do { head.push(n & 127 | (n > 127 ? 128 : 0)); n >>= 7; } while (n);
+    const all = new Uint8Array(head.length + body.length);
+    all.set(head);
+    all.set(body, head.length);
+    this.socket.send(all);
+  }
+  publish(topic, bytes) {
+    if (!this.ready) return;
+    const name = new TextEncoder().encode(topic), body = new Uint8Array(2 + name.length + bytes.length);
+    body.set([name.length >> 8, name.length & 255, ...name]);
+    body.set(bytes, 2 + name.length);
+    this.packet(0x30, body);
+  }
+  close() { this.closed = true; clearTimeout(this.retry); clearInterval(this.heartbeat); this.socket.onclose = this.socket.onmessage = null; this.socket.close(); }
+}
+const topicOf = id => "crosstalk/v2/" + id;
+
+/**
+ * A conversation with one other player through a mailbox. Brokers may drop messages, so each is numbered.
+ * A gap or a long silence ends the link, and the guest then reconnects and catches up.
+ */
+class RelayLink {
+  constructor(mailbox, box, me, you, session, on) {
+    Object.assign(this, { mailbox, box, me, you, session, on, sent: 0, received: 0, closed: false, heard: Date.now() });
+    this.timer = setInterval(() => {
+      if (Date.now() - this.heard > 35000) this.fail(); else this.post("ping");
+    }, 10000);
+  }
+  post(kind, text) { this.mailbox.publish(topicOf(this.you), this.box.seal({ kind, from: this.me, to: this.you, session: this.session, number: this.sent++, text })); }
+  send(text) { if (!this.closed) this.post("data", text); }
+  receive(m) {
+    if (this.closed || m.session !== this.session || m.number < this.received) return;
+    if (m.kind === "bye" || m.number !== this.received) return this.fail();
+    this.received++;
+    this.heard = Date.now();
+    // Answered at once, because browsers slow down the timers of a page in the background.
+    if (m.kind === "ping") this.post("pong");
+    if (m.kind === "data") this.on.message(String(m.text));
+  }
+  fail() { if (!this.closed) { this.close(); this.on.closed(null); } }
+  close() { if (!this.closed) { this.post("bye"); this.closed = true; clearInterval(this.timer); } }
+}
+
+/** The host's end of one broker. */
+class RelayHost {
+  constructor(url, keys, links, seatFor) {
+    this.mailbox = new Mailbox(url, topicOf(keys.hostId), { message: bytes => {
+      const m = keys.box.open(bytes);
+      if (!m || m.to !== keys.hostId || typeof m.from !== "string") return;
+      const key = `${url} ${m.from}`;
+      if (m.kind !== "hello") return links.get(key)?.receive(m);
+      if (!links.has(key)) {
+        if (links.size >= MAX_LINKS) return;
+        // The host picks the session, so replaying an old conversation leads nowhere.
+        links.set(key, seatFor(key, on => new RelayLink(this.mailbox, keys.box, keys.hostId, m.from, newToken(), on)));
+      }
+      this.mailbox.publish(topicOf(m.from), keys.box.seal({ kind: "ready", from: keys.hostId, to: m.from, session: links.get(key).session }));
+    } });
+  }
+  close() { this.mailbox.close(); }
+}
+
+/** The guest's end of one broker. Calls [on.open] with a link once the host answers. */
+class RelayGuest {
+  constructor(url, keys, me, on) {
+    let link;
+    const hello = () => { if (!link) mailbox.publish(topicOf(keys.hostId), keys.box.seal({ kind: "hello", from: me, to: keys.hostId })); };
+    const mailbox = this.mailbox = new Mailbox(url, topicOf(me), { ready: hello, message: bytes => {
+      const m = keys.box.open(bytes);
+      if (!m || m.from !== keys.hostId || m.to !== me) return;
+      if (m.kind !== "ready") link?.receive(m);
+      else if (!link) { link = this.link = new RelayLink(mailbox, keys.box, me, keys.hostId, m.session, on); on.open(link); }
+    } });
+    this.timer = setInterval(hello, 2000);
+  }
+  close() { clearInterval(this.timer); this.link?.close(); this.mailbox.close(); }
+}
+
+/** The shared board and its players. It lives in the host's browser. */
+class Room {
+  constructor({ puzzle, cells, members = [] }) {
+    this.game = new Game(puzzle, cells);
+    this.members = new Map(members.map(m => [m.id, m]));
+    this.seats = new Map();
+  }
+  describe(m) { return { id: m.id, name: m.name, online: this.seats.has(m.id), ...(m.cell == null ? {} : { cell: m.cell }), ...(m.across === false ? { across: false } : {}) }; }
+  broadcast(message, except) { for (const [id, seat] of this.seats) if (id !== except) seat.send(message); }
+  join(seat, { token, name }) {
+    if (typeof token !== "string" || token.length < 16 || token.length > 64 || typeof name !== "string") throw new Error("Invalid player");
+    const known = [...this.members.values()].find(m => m.token === token);
+    if (!known && this.members.size >= MAX_PLAYERS) throw new Error("This room is full");
+    const id = known?.id ?? Math.max(0, ...this.members.keys()) + 1;
+    const member = { lastSeq: 0, ...known, id, token, name: name.replace(/\p{Cc}/gu, "").trim().slice(0, 24) || `Player ${id}` };
+    this.members.set(id, member);
+    this.seats.get(id)?.hangUp();
+    this.seats.set(id, seat);
+    seat.send({ type: "welcome", you: id, lastSeq: member.lastSeq, puzzle: this.game.puzzle, cells: this.game.cells, players: [...this.members.values()].map(m => this.describe(m)) });
+    this.broadcast({ type: "player", player: this.describe(member) }, id);
+    return id;
+  }
+  leave(id, seat) {
+    if (this.seats.get(id) !== seat) return; // already replaced by a newer connection
+    this.seats.delete(id);
+    this.broadcast({ type: "player", player: this.describe(this.members.get(id)) });
+  }
+  handle(id, seat, m) {
+    if (this.seats.get(id) !== seat) return;
+    const member = this.members.get(id);
+    const tell = changes => { if (Object.keys(changes).length) this.broadcast({ type: "cells", changes, by: id }); };
+    if (m.type === "fill" && Number.isSafeInteger(m.seq)) {
+      let changes = {};
+      if (m.seq > member.lastSeq) {
+        member.lastSeq = m.seq;
+        changes = this.game.fill(m.cell, m.value, id);
+      }
+      const update = { type: "cells", changes, by: id, seq: m.seq };
+      if (Object.keys(changes).length) this.broadcast(update); else seat.send(update);
+    } else if (m.type === "check" && Array.isArray(m.cells)) tell(this.game.check(m.cells));
+    else if (m.type === "reveal" && Array.isArray(m.cells)) tell(this.game.reveal(m.cells));
+    else if (m.type === "cursor" && this.game.open(m.cell)) {
+      member.cell = m.cell;
+      member.across = m.across !== false;
+      this.broadcast({ type: "player", player: this.describe(member) }, id);
+    }
+  }
+  snapshot() { return { puzzle: this.game.puzzle, cells: this.game.cells, members: [...this.members.values()] }; }
+}
+
+/** One connection's place in a room, from join until it leaves. */
+class Seat {
+  constructor(room, write, hangUp) { Object.assign(this, { room, write, hangUp, id: null }); }
+  send(message) { this.write(JSON.stringify(message)); }
+  receive(text) {
+    try {
+      const m = JSON.parse(text);
+      if (this.id !== null) this.room.handle(this.id, this, m);
+      else if (m?.type !== "join" || m.version !== VERSION) throw new Error(VERSIONS);
+      else this.id = this.room.join(this, m);
+    } catch (e) {
+      this.send({ type: "failed", message: e instanceof SyntaxError ? VERSIONS : e.message });
+    }
+  }
+  leave() { if (this.id !== null) this.room.leave(this.id, this); }
+}
+
+/** Connects the host's own screen to the room in the same page. Messages arrive later, as they would from a network. */
+function dialLocal(room, on) {
+  const later = f => queueMicrotask(f);
+  const seat = new Seat(room, text => later(() => on.message(text)), () => {});
+  later(() => on.open());
+  return { send: text => later(() => seat.receive(text)), close: () => seat.leave() };
+}
+
+/** Lets other players into [room] for as long as this page is open. */
+class Host {
+  constructor(room, keys, token, onReachable) {
+    Object.assign(this, { room, keys, token, onReachable, links: new Map(), failures: 0, closed: false });
+    this.connect();
+  }
+  connect() {
+    if (this.closed) return;
+    this.signaling = new Signaling(this.keys, this.keys.hostId, this.token, {
+      ready: () => { this.failures = 0; this.onReachable(true); },
+      signal: (s, from) => {
+        // Only someone who knows the room code can make a signal that decodes.
+        if (s.type === "OFFER" && !this.links.has(from) && this.links.size < MAX_LINKS) this.accept(from);
+        this.links.get(from)?.signalIn(s);
+      },
+      closed: () => { this.onReachable(false); this.retry = setTimeout(() => this.connect(), retryDelay(this.failures++)); },
+    });
+  }
+  /** Phones cut a background page's connections, often without telling it. A new one replaces the old. */
+  refresh() {
+    clearTimeout(this.retry);
+    this.failures = 0;
+    this.signaling.close();
+    this.onReachable(false);
+    this.connect();
+  }
+  /** Gives a new connection a seat. [connect] makes the link from its event handlers. */
+  seatFor(key, connect) {
+    const seat = new Seat(this.room, text => link.send(text), () => { this.links.delete(key); link.close(); });
+    const link = connect({
+      message: text => seat.receive(text),
+      closed: () => { this.links.delete(key); seat.leave(); },
+    });
+    return link;
+  }
+  accept(from) {
+    const link = this.seatFor(from, on => new PeerLink(false, s => this.signaling.send(s, from), { ...on, closed: () => { if (!link.opened) this.offerRelay(); on.closed(); } }));
+    this.links.set(from, link);
+    setTimeout(() => { if (!link.opened) this.offerRelay(); }, DIRECT_MS - 1000);
+  }
+  /** Someone cannot get through directly, so also listen on the public brokers from now on. */
+  offerRelay() {
+    if (!this.closed) this.relays ??= RELAYS.map(url => new RelayHost(url, this.keys, this.links, (key, connect) => this.seatFor(key, connect)));
+  }
+  close() {
+    this.closed = true;
+    clearTimeout(this.retry);
+    this.signaling.close();
+    for (const link of this.links.values()) link.close();
+    this.relays?.forEach(r => r.close());
+  }
+}
+
+/** Finds the host through the signalling server, then talks to them directly, or through a relay if that fails. */
+function dialHost(keys, on) {
+  const id = "crosstalk-" + newToken();
+  let direct, link, relays = [], answered = false, done = false;
+  const hangUp = () => { done = true; clearTimeout(slow); clearTimeout(deadline); signaling.close(); direct?.close(); relays.forEach(r => r.close()); };
+  const end = why => { if (!done) { hangUp(); on.closed(why); } };
+  const use = chosen => {
+    if (link || done) return;
+    link = chosen;
+    clearTimeout(slow);
+    clearTimeout(deadline);
+    // The players can now talk, so the introduction service and the other attempts are no longer needed.
+    signaling.close();
+    if (link !== direct) direct?.close();
+    relays.filter(r => r.link !== link).forEach(r => r.close());
+    on.open();
+  };
+  const useRelay = () => {
+    if (link || done || relays.length) return;
+    relays = RELAYS.map(url => new RelayGuest(url, keys, id, { open: use, message: on.message, closed: () => end(null) }));
+  };
+  const slow = setTimeout(useRelay, DIRECT_MS);
+  const deadline = setTimeout(() => end(answered ? direct.explain(`${relays.filter(r => r.mailbox.ready).length} of ${RELAYS.length}`) : "The host's device did not answer. Bring its page to the front, or open it again."), 30000);
+  const signaling = new Signaling(keys, id, newToken(), {
+    ready: () => {
+      direct ??= new PeerLink(true, s => signaling.send(s, keys.hostId), {
+        open: () => use(direct),
+        message: on.message,
+        closed: () => { if (link === direct) end(null); else useRelay(); },
+      });
+    },
+    signal: (s, from) => { if (from === keys.hostId && s.type !== "OFFER") { answered = true; direct?.signalIn(s); } },
+    unreachable: who => { if (who === keys.hostId && !answered) end("The host is away. Their app or page must be open."); },
+    closed: () => { if (!answered) end("This page cannot reach the matchmaking service. Check your internet connection. If you opened the page inside another app, open it in a browser."); },
+  });
+  return { send: text => link?.send(text), close: () => { if (!done) hangUp(); } };
+}
+
+/**
+ * A shared board. Fills show at once and stay queued until the host confirms them, so typing works while
+ * the host is away. It reconnects by itself until close() is called or the host refuses.
+ */
+class RoomSession {
+  constructor({ code, token, name, puzzle, cells, save, hosting }) {
+    const board = save?.hosted?.cells ?? cells ?? [];
+    Object.assign(this, { code, token, name, confirmed: board, pending: save?.unsent?.slice() ?? [], failures: 0, closed: false, changed: () => {} });
+    // The gap covers fills that were sent after the last save. Numbers only need to increase.
+    this.nextSeq = save ? save.nextSeq + 10000 : 1;
+    this.state = { puzzle, cells: board, players: [], connection: "connecting", room: code, hosting, reachable: false };
+    if (hosting) {
+      // The host always takes the first seat, so credit earlier solo progress to player 1.
+      this.room = new Room(save?.hosted ?? { puzzle, cells: cells.map(({ by, ...c }) => c.value && !c.revealed ? { ...c, by: 1 } : c) });
+      this.dial = on => dialLocal(this.room, on);
+      this.connect();
+    }
+    roomKeys(code).then(keys => {
+      if (this.closed) return;
+      if (hosting) this.host = new Host(this.room, keys, token, reachable => this.update({ reachable }));
+      else { this.dial = on => dialHost(keys, on); this.connect(); }
+    });
+  }
+  update(change) { this.state = { ...this.state, ...change }; this.changed(); }
+  connect() {
+    if (this.closed) return;
+    // Ignores events from a link that has been replaced.
+    const when = f => value => { if (!this.closed && this.link === link) f(value); };
+    const link = {};
+    this.link = link;
+    link.wire = this.dial({
+      open: when(() => link.wire.send(JSON.stringify({ type: "join", version: VERSION, token: this.token, name: this.name }))),
+      message: when(text => this.receive(text)),
+      closed: when(reason => {
+        this.link = null;
+        this.update({ connection: "connecting", error: reason, players: this.state.players.map(p => ({ ...p, online: false })) });
+        this.retry = setTimeout(() => this.connect(), retryDelay(this.failures++));
+      }),
+    });
+  }
+  /** Called when the player comes back to the page. */
+  refresh() {
+    this.host?.refresh();
+    if (this.state.connection !== "connecting" || this.link || !this.dial) return;
+    clearTimeout(this.retry);
+    this.failures = 0;
+    this.connect();
+  }
+  send(message) { if (this.state.connection === "online") this.link?.wire.send(JSON.stringify(message)); }
+  /** The visible board is the confirmed board with our unconfirmed fills on top. */
+  publish(change) {
+    const cells = this.confirmed.slice(), me = change?.me ?? this.state.me;
+    for (const f of this.pending) if (cells[f.cell] && !cells[f.cell].revealed) cells[f.cell] = f.value ? { value: f.value, by: me } : {};
+    this.update({ ...change, cells });
+  }
+  fill(cell, value) {
+    const { puzzle, cells, connection } = this.state;
+    if (!puzzle || connection === "failed" || !puzzle.cells[cell] || puzzle.cells[cell].block || cells[cell].revealed) return;
+    if ((cells[cell].value ?? "") === value || !isValue(value)) return;
+    const f = { type: "fill", seq: this.nextSeq++, cell, value };
+    this.pending.push(f);
+    this.send(f);
+    this.publish();
+  }
+  check(cells) { this.send({ type: "check", cells }); }
+  reveal(cells) { this.send({ type: "reveal", cells }); }
+  moveTo({ cell, across }) {
+    if (this.cursor?.cell === cell && this.cursor.across === across) return;
+    this.cursor = { type: "cursor", cell, across };
+    this.send(this.cursor);
+  }
+  receive(text) {
+    const player = p => p && Number.isInteger(p.id) && typeof p.name === "string" && typeof p.online === "boolean" && (p.cell == null || Number.isInteger(p.cell));
+    try {
+      const m = JSON.parse(text);
+      if (m.type === "welcome") {
+        validate(m.puzzle);
+        need(validBoard(m.cells, m.puzzle) && Array.isArray(m.players) && m.players.every(player) && Number.isInteger(m.you), "The host sent an invalid board");
+        this.failures = 0;
+        this.confirmed = m.cells;
+        this.pending = this.pending.filter(f => f.seq > m.lastSeq && f.cell < m.cells.length);
+        this.nextSeq = Math.max(this.nextSeq, m.lastSeq + 1);
+        this.publish({ puzzle: m.puzzle, players: m.players, me: m.you, connection: "online", error: null });
+        this.pending.forEach(f => this.send(f));
+        if (this.cursor) this.send(this.cursor);
+      } else if (m.type === "cells") {
+        this.confirmed = this.confirmed.slice();
+        for (const [i, c] of Object.entries(m.changes ?? {})) if (this.confirmed[i] && validState(c)) this.confirmed[i] = c;
+        if (m.by === this.state.me && m.seq != null) this.pending = this.pending.filter(f => f.seq > m.seq);
+        this.publish();
+      } else if (m.type === "player" && player(m.player)) {
+        this.update({ players: [...this.state.players.filter(p => p.id !== m.player.id), m.player].sort((a, b) => a.id - b.id) });
+      } else if (m.type === "failed") this.fail(String(m.message));
+    } catch (e) {
+      this.fail(e instanceof PuzzleError ? e.message : VERSIONS);
+    }
+  }
+  fail(message) { this.close(); this.update({ connection: "failed", error: message }); }
+  save() { return { unsent: this.pending, nextSeq: this.nextSeq, ...(this.room ? { hosted: this.room.snapshot() } : {}) }; }
+  close() { this.closed = true; this.link?.wire.close(); this.host?.close(); }
+}
+
+// ---------------------------------------------------------------- Selection
+
+const clueAt = (p, { cell, across }) => p.clues.find(c => c.across === across && c.cells.includes(cell)) ?? p.clues.find(c => c.cells.includes(cell));
+const startOf = (clue, cells) => ({ cell: clue.cells.find(i => !cells[i].value) ?? clue.cells[0], across: clue.across });
+/** Tapping the selected square flips direction, if the square has a word that way. */
+function tapped(p, now, cell) {
+  if (p.cells[cell].block) return now;
+  const wanted = cell === now.cell ? !now.across : now.across, ways = p.clues.filter(c => c.cells.includes(cell)).map(c => c.across);
+  return { cell, across: ways.includes(wanted) ? wanted : ways[0] ?? wanted };
+}
+function stepped(p, now, cells, by) {
+  const order = p.clues.slice().sort(byList), n = order.length;
+  return startOf(order[(order.indexOf(clueAt(p, now)) + by + n) % n], cells);
+}
+function advanced(p, now, cells) {
+  const clue = clueAt(p, now);
+  if (!clue) return now;
+  const next = clue.cells[clue.cells.indexOf(now.cell) + 1];
+  return next === undefined ? stepped(p, now, cells, 1) : { cell: next, across: clue.across };
+}
+function retreated(p, now) {
+  const clue = clueAt(p, now), previous = clue?.cells[clue.cells.indexOf(now.cell) - 1];
+  return previous === undefined ? now : { cell: previous, across: clue.across };
+}
+
+// ---------------------------------------------------------------- Saved games
+
+const store = {
+  get name() { return read("crosstalk:name") ?? ""; },
+  set name(v) { write("crosstalk:name", v); },
+  games() {
+    return keysOf("crosstalk:game:").map(k => { try { const g = JSON.parse(read(k)); validate(g.puzzle); return validBoard(g.cells, g.puzzle) ? g : null; } catch { return null; } })
+      .filter(Boolean).sort((a, b) => b.updated - a.updated);
+  },
+  save(g) { if (!write("crosstalk:game:" + g.id, JSON.stringify(g))) toast("This browser's storage is full or turned off, so progress is not being saved."); },
+  remove(id) { localStorage.removeItem("crosstalk:game:" + id); },
+};
+function read(key) { try { return localStorage.getItem(key); } catch { return null; } }
+function write(key, value) { try { localStorage.setItem(key, value); return true; } catch { return false; } }
+function keysOf(prefix) { try { return Object.keys(localStorage).filter(k => k.startsWith(prefix)); } catch { return []; } }
+
+/** Takes a game for this tab. Two tabs in one seat would keep throwing each other out. Resolves to a release function, or null. */
+function claim(id) {
+  if (!navigator.locks) return Promise.resolve(() => {});
+  return new Promise(resolve => navigator.locks.request("crosstalk:" + id, { ifAvailable: true }, lock => lock ? new Promise(release => resolve(release)) : void resolve(null)));
+}
+
+// ---------------------------------------------------------------- Screens
+
+const $ = id => document.getElementById(id);
+function h(tag, props = {}, ...children) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...children);
+  return e;
+}
+const svg = (tag, attributes = {}) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attributes) e.setAttribute(k, attributes[k]); return e; };
+const color = id => `var(--p${(id - 1) % 8 + 1})`;
+let game = null; // { id, session, selection, token, release, squares, ... }
+let toastTimer;
+
+function toast(text) {
+  $("toast").textContent = text;
+  $("toast").hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("toast").hidden = true, 6000);
+}
+const message = e => e instanceof PuzzleError ? e.message : (console.error(e), "That puzzle could not be read.");
+
+function showDialog(title, ...content) {
+  const d = $("dialog");
+  d.replaceChildren(h("h2", { textContent: title }), ...content);
+  if (!d.open) d.showModal();
+}
+const closeDialog = () => $("dialog").close();
+const cancelButton = (text = "Cancel") => h("button", { type: "button", textContent: text, onclick: closeDialog });
+/** A dialog with one text field. [submit] returns an error to show, or nothing when done. */
+function ask(title, text, field, action, value, submit) {
+  const input = h("input", { value, maxLength: 24, autocomplete: "off" }), error = h("p", { className: "error" });
+  showDialog(title, h("form", { onsubmit: e => {
+    e.preventDefault();
+    const problem = submit(input.value.trim());
+    if (problem) error.textContent = problem;
+    else if ($("dialog").contains(input)) closeDialog(); // otherwise the action has shown a dialog of its own
+  } }, h("p", { textContent: text }), h("label", {}, h("span", { textContent: field }), input), error, h("div", { className: "row" }, cancelButton(), h("button", { className: "primary", textContent: action }))));
+}
+
+function showHome() {
+  $("play").hidden = true;
+  $("home").hidden = false;
+  document.title = "Crosstalk";
+  $("join-name").value = store.name;
+  const games = store.games();
+  $("saved-section").hidden = !games.length;
+  $("saved").replaceChildren(...games.map(g => {
+    const total = g.puzzle.cells.filter(c => !c.block).length, percent = Math.floor(g.cells.filter(c => c.value).length * 100 / total);
+    const about = [g.puzzle.source, `${percent}% filled`, g.room && "shared"].filter(Boolean).join(" · ");
+    return h("li", {}, h("button", { className: "open", onclick: () => resume(g) }, g.puzzle.title || "Untitled", h("small", { textContent: about })),
+      h("button", { className: "plain", textContent: "Delete", ariaLabel: `Delete ${g.puzzle.title}`, onclick: () => {
+        const text = !g.room ? "Your progress will be lost." : g.save?.hosted ? "This browser hosts the room, so the other players will lose it too." : `You can rejoin with code ${formatCode(g.room)}.`;
+        showDialog("Delete this game?", h("p", { textContent: text }), h("div", { className: "row" }, cancelButton(), h("button", { className: "primary", textContent: "Delete", onclick: () => { store.remove(g.id); closeDialog(); showHome(); } })));
+      } }));
+  }));
+}
+
+async function openPuzzle(load) {
+  toast("Loading puzzle…");
+  try {
+    const puzzle = await load();
+    $("toast").hidden = true;
+    const id = newToken();
+    openGame({ id, release: await claim(id), session: new SoloSession(puzzle) });
+  } catch (e) { toast(message(e)); }
+}
+
+async function resume(g) {
+  const release = await claim(g.id);
+  if (!release) return toast("This game is already open in another tab.");
+  const session = g.room && g.save ? new RoomSession({ code: g.room, token: g.token, name: store.name, puzzle: g.puzzle, cells: g.cells, save: g.save, hosting: !!g.save.hosted }) : new SoloSession(g.puzzle, g.cells);
+  openGame({ id: g.id, token: g.token, release, session });
+}
+
+async function join(codeText, name) {
+  const code = normalizeCode(codeText);
+  if (!code) return "Room codes have 10 letters or digits";
+  store.name = name;
+  if (game?.session.state.room === code) return;
+  const known = store.games().find(g => g.room === code && g.save);
+  if (known) {
+    const release = await claim(known.id);
+    if (release) { release(); return void resume(known); }
+  }
+  const id = newToken(), token = newToken();
+  openGame({ id, token, release: await claim(id), session: new RoomSession({ code, token, name }) });
+}
+
+function openGame(next) {
+  closeGame();
+  game = next;
+  game.zoom = 1;
+  game.session.changed = () => { if (game === next) { render(); saveSoon(); } };
+  $("home").hidden = true;
+  $("play").hidden = false;
+  $("board").replaceChildren();
+  render();
+  saveNow();
+}
+function closeGame() {
+  if (!game) return;
+  saveNow();
+  clearTimeout(game.saving);
+  game.session.close();
+  game.release?.();
+  game.wake?.release().catch(() => {});
+  game = null;
+}
+
+function saveSoon() { game.saving ??= setTimeout(saveNow, 1000); }
+function saveNow() {
+  if (!game) return;
+  clearTimeout(game.saving);
+  game.saving = null;
+  const { puzzle, cells, room } = game.session.state;
+  if (!puzzle || (!room && cells.every(c => !c.value))) return; // never started
+  store.save({ id: game.id, puzzle, cells, updated: Date.now(), ...(room ? { room, token: game.token, save: game.session.save() } : {}) });
+}
+
+function share(name) {
+  store.name = name;
+  const { puzzle, cells } = game.session.state, { id, selection, release } = game, token = newToken();
+  game.release = null; // the shared game keeps this tab's claim
+  openGame({ id, token, release, selection, session: new RoomSession({ code: newCode(), token, name, puzzle, cells, hosting: true }) });
+  invite();
+}
+function invite() {
+  const { room, hosting } = game.session.state, link = PAGE && `${PAGE}#room=${room}`;
+  const text = link ? `Solve a crossword with me: ${link}` : `Solve a crossword with me in Crosstalk. Room code: ${formatCode(room)}`;
+  const status = h("p", { role: "status" });
+  const copy = h("button", { className: "primary", textContent: link ? "Copy link" : "Copy code", onclick: async () => {
+    try { await navigator.clipboard.writeText(link || formatCode(room)); status.textContent = "Copied"; } catch { status.textContent = "Copying was blocked. Select the code and copy it."; }
+  } });
+  showDialog("Invite players", h("p", { textContent: "They enter this code in Crosstalk, in a browser or in the Android app:" }), h("p", { className: "code", textContent: formatCode(room) }),
+    ...(hosting ? [h("p", { textContent: "You host this room. Keep this page open and in front. If you leave it to send the code, come back before your friend joins." })] : []), status,
+    h("div", { className: "row" }, cancelButton("Close"), ...(navigator.share ? [h("button", { textContent: "Share…", onclick: () => navigator.share({ text }).catch(() => {}) })] : []), copy));
+}
+
+const SIDE = 36;
+function buildBoard(puzzle) {
+  game.clueButtons = new Map();
+  const grid = svg("svg", { id: "grid", viewBox: `-1 -1 ${puzzle.width * SIDE + 2} ${puzzle.height * SIDE + 2}`, tabindex: 0, role: "application" });
+  game.squares = puzzle.cells.map((cell, i) => {
+    const g = svg("g", { transform: `translate(${i % puzzle.width * SIDE} ${Math.floor(i / puzzle.width) * SIDE})` });
+    g.append(svg("rect", { class: "s", width: SIDE, height: SIDE }));
+    if (cell.block) { g.setAttribute("class", "block"); grid.append(g); return { g }; }
+    if (cell.circled) g.append(svg("circle", { class: "o", cx: SIDE / 2, cy: SIDE / 2, r: SIDE / 2 - 1.5 }));
+    if (cell.number) { const n = svg("text", { class: "n", x: 2.5, y: 10 }); n.textContent = cell.number; g.append(n); }
+    const letter = svg("text", { class: "l", x: SIDE / 2, y: 30 }), extra = svg("g");
+    g.append(letter, extra);
+    g.addEventListener("click", () => { select(tapped(puzzle, game.selection, i)); grid.focus({ preventScroll: true }); });
+    grid.append(g);
+    return { g, letter, extra };
+  });
+  $("board").replaceChildren(grid);
+  const list = across => [h("h2", { textContent: across ? "Across" : "Down" }), ...puzzle.clues.filter(c => c.across === across).sort(byList).map(c => {
+    const button = h("button", { onclick: () => { select(startOf(c, game.session.state.cells)); grid.focus({ preventScroll: true }); } }, h("b", { textContent: c.number }), h("span", { className: "clue-text", textContent: c.text }));
+    game.clueButtons.set(c, button);
+    return button;
+  })];
+  $("across").replaceChildren(...list(true));
+  $("down").replaceChildren(...list(false));
+  game.grid = grid;
+  game.puzzle = puzzle;
+  resize();
+  grid.focus({ preventScroll: true });
+}
+function resize() {
+  if (!game?.grid) return;
+  const { width, height } = game.puzzle, board = $("board");
+  const fit = Math.min((board.clientWidth - 8) / width, (board.clientHeight - 8) / height, 56);
+  game.grid.style.width = `${fit * game.zoom * width}px`;
+  game.grid.style.height = `${fit * game.zoom * height}px`;
+  $("zoom").textContent = `${+game.zoom.toFixed(1)}×`;
+}
+function zoomTo(zoom) { game.zoom = Math.min(4, Math.max(1, zoom)); resize(); }
+
+function render() {
+  const { session } = game, state = session.state, { puzzle, cells } = state;
+  const waiting = state.connection === "connecting", solo = state.connection === "solo";
+  $("title").textContent = puzzle?.title || "Crossword";
+  document.title = `${puzzle?.title || "Crossword"} – Crosstalk`;
+  $("share").textContent = solo ? "Play together" : "Invite";
+  $("share").hidden = state.connection === "failed";
+  $("menu").hidden = $("zoom").hidden = $("bar").hidden = !puzzle;
+  $("keys").hidden = !puzzle;
+  const notice = waiting ? (state.error ?? "Connecting…") + (puzzle ? " You can keep typing." : "") : state.connection === "failed" ? state.error
+    : state.hosting && !state.reachable ? "Friends cannot join yet: this page has not reached the matchmaking service. If this stays, open the page in a normal browser." : "";
+  if ($("notice").textContent !== notice) $("notice").textContent = notice;
+  $("notice").hidden = !notice;
+  $("players").replaceChildren(...state.players.map(p => h("span", {}, h("i", { style: `background:${color(p.id)}` }), p.name + (p.id === state.me ? " (you)" : p.online ? "" : " (away)"))));
+  if (state.hosting && !game.wake && document.visibilityState === "visible") keepAwake(game);
+  if (!puzzle) return;
+
+  game.selection ??= startOf(puzzle.clues.slice().sort(byList)[0], cells);
+  if (game.puzzle?.cells.length !== puzzle.cells.length || !game.grid) buildBoard(puzzle);
+  if (state.connection === "online") session.moveTo(game.selection);
+  const { cell: at } = game.selection, clue = clueAt(puzzle, game.selection), word = new Set(clue?.cells);
+  const others = Map.groupBy ? Map.groupBy(state.players.filter(p => p.online && p.id !== state.me && p.cell != null), p => p.cell)
+    : state.players.filter(p => p.online && p.id !== state.me && p.cell != null).reduce((m, p) => m.set(p.cell, [...m.get(p.cell) ?? [], p]), new Map());
+  puzzle.cells.forEach((cell, i) => {
+    if (cell.block) return;
+    const { g, letter, extra } = game.squares[i], { value = "", by, wrong, revealed } = cells[i];
+    const looks = i === at ? "selected" : word.has(i) ? "word" : "";
+    if (g.getAttribute("class") !== looks) g.setAttribute("class", looks);
+    if (letter.textContent !== value) { letter.textContent = value; letter.style.fontSize = value.length > 1 ? `${Math.min(20, 42 / value.length)}px` : ""; }
+    letter.style.fill = wrong ? "var(--wrong)" : revealed ? "var(--revealed)" : state.room && by ? color(by) : "";
+    const marks = [];
+    if (wrong) marks.push(svg("line", { class: "x", x1: 0, y1: SIDE, x2: SIDE, y2: 0 }));
+    (others.get(i) ?? []).forEach((p, n) => marks.push(svg("rect", { class: "c", x: 2 + 3 * n, y: 2 + 3 * n, width: SIDE - 4 - 6 * n, height: SIDE - 4 - 6 * n, style: `stroke:${color(p.id)}` })));
+    if (marks.length || extra.childNodes.length) extra.replaceChildren(...marks);
+  });
+  if (game.shown !== `${at} ${clue && label(clue)}`) {
+    game.shown = `${at} ${clue && label(clue)}`;
+    $("clue").replaceChildren(h("b", { textContent: clue ? label(clue) : "" }), clue?.text ?? "");
+    follow($("board"), game.squares[at].g);
+    const button = game.clueButtons.get(clue);
+    if (button) follow(button.parentElement, button, 48);
+  }
+  for (const [c, button] of game.clueButtons) button.className = [c === clue && "now", c.cells.every(i => cells[i].value) && "done"].filter(Boolean).join(" ");
+  game.grid.setAttribute("aria-label", clue ? `Crossword grid. ${clue.number} ${clue.across ? "across" : "down"}, square ${clue.cells.indexOf(at) + 1} of ${clue.cells.length}, ${cells[at].value || "blank"}` : "Crossword grid");
+
+  const solved = isSolved(puzzle, cells);
+  if (!solved) game.unsolved = true;
+  else if (game.unsolved) {
+    game.unsolved = false;
+    const counts = state.players.map(p => [p.name, cells.filter(c => c.by === p.id).length]).filter(c => c[1]).sort((a, b) => b[1] - a[1]);
+    showDialog("Solved!", ...(counts.length ? counts.map(([n, c]) => h("p", { textContent: `${n}: ${c} squares` })) : [h("p", { textContent: "Every square is right." })]), h("div", { className: "row" }, cancelButton("Done")));
+  }
+}
+/** Scrolls [box] just enough to show [item]. scrollIntoView would also move the page. */
+function follow(box, item, top = 0) {
+  const b = box.getBoundingClientRect(), r = item.getBoundingClientRect();
+  if (r.top < b.top + top) box.scrollTop -= b.top + top - r.top; else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
+  if (r.left < b.left) box.scrollLeft -= b.left - r.left; else if (r.right > b.right) box.scrollLeft += r.right - b.right;
+}
+/** If the host's screen turns off, everyone's connection soon drops. */
+async function keepAwake(g) {
+  g.wake = { release: async () => {} };
+  try {
+    const lock = await navigator.wakeLock.request("screen");
+    if (game !== g) return void lock.release();
+    g.wake = lock;
+    lock.onrelease = () => { g.wake = null; };
+  } catch { /* unsupported, or refused to save battery */ }
+}
+
+function select(next) {
+  game.selection = next;
+  game.session.moveTo(next);
+  render();
+}
+function type(value) {
+  const { puzzle } = game.session.state;
+  game.session.fill(game.selection.cell, value);
+  select(advanced(puzzle, game.selection, game.session.state.cells));
+}
+function erase() {
+  const { puzzle, cells } = game.session.state;
+  if (!cells[game.selection.cell].value) select(retreated(puzzle, game.selection));
+  game.session.fill(game.selection.cell, "");
+}
+function arrow(dx, dy) {
+  const { puzzle } = game.session.state, across = dx !== 0, { cell } = game.selection;
+  let x = cell % puzzle.width, y = Math.floor(cell / puzzle.width);
+  do { x += dx; y += dy; } while (puzzle.cells[y * puzzle.width + x]?.block && x >= 0 && x < puzzle.width);
+  if (x >= 0 && x < puzzle.width && y >= 0 && y < puzzle.height) select({ cell: y * puzzle.width + x, across });
+}
+const flip = () => select(tapped(game.session.state.puzzle, game.selection, game.selection.cell));
+const step = by => { const s = game.session.state; select(stepped(s.puzzle, game.selection, s.cells, by)); };
+const rebus = () => ask("Several letters in one square", "Type every letter that belongs in this square.", "Letters", "Enter", "", text => {
+  const value = text.toUpperCase();
+  if (!value || !isValue(value)) return "Use 1 to 12 letters or digits";
+  type(value);
+});
+
+function openMenu() {
+  const { session } = game, { puzzle, connection } = session.state, word = clueAt(puzzle, game.selection)?.cells ?? [];
+  const can = connection === "solo" || connection === "online"; // only the host can check a shared board
+  const item = (text, action, disabled = !can) => h("button", { textContent: text, disabled, onclick: () => { closeDialog(); action(); } });
+  const clueList = () => showDialog("Clues", h("div", { className: "stack" }, ...[true, false].flatMap(across => [h("b", { textContent: across ? "Across" : "Down" }), h("div", { className: "list" }, ...puzzle.clues.filter(c => c.across === across).sort(byList)
+    .map(c => h("button", { onclick: () => { closeDialog(); select(startOf(c, session.state.cells)); } }, h("b", { textContent: c.number }), h("span", { className: "clue-text", textContent: c.text }))))])), h("div", { className: "row" }, cancelButton("Close")));
+  showDialog(puzzle.title || "Crossword", ...(puzzle.author ? [h("p", { textContent: puzzle.author })] : []), h("div", { className: "stack" },
+    item("All clues", clueList, false), item("Several letters in one square", rebus, false),
+    ...(puzzle.cells.some(c => c.solution) ? [item("Check word", () => session.check(word)), item("Check puzzle", () => session.check(puzzle.cells.map((_, i) => i))),
+      item("Reveal square", () => session.reveal([game.selection.cell])), item("Reveal word", () => session.reveal(word))] : [])),
+    h("div", { className: "row" }, cancelButton("Close")));
+}
+
+// ---------------------------------------------------------------- Events
+
+$("back").onclick = () => { closeGame(); showHome(); };
+$("share").onclick = () => game.session.state.connection !== "solo" ? invite()
+  : ask("Play together", "Your browser will host the room. Friends can play with you while you keep this page open.", "Your name", "Create room", store.name, share);
+$("menu").onclick = openMenu;
+$("zoom").onclick = () => zoomTo(game.zoom >= 3 ? 1 : Math.floor(game.zoom) + 1);
+$("previous").onclick = () => step(-1);
+$("next").onclick = () => step(1);
+$("clue").onclick = flip;
+$("dialog").addEventListener("close", () => { if (game?.grid) game.grid.focus({ preventScroll: true }); });
+for (const [i, row] of ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"].entries()) {
+  const keys = [...row].map(c => h("button", { textContent: c, onclick: () => type(c) }));
+  if (i === 2) {
+    keys.unshift(h("button", { className: "wide", textContent: "ABC…", ariaLabel: "Several letters in one square", onclick: rebus }));
+    keys.push(h("button", { className: "wide", textContent: "⌫", ariaLabel: "Erase", onclick: erase }));
+  }
+  $("keys").append(h("div", {}, ...keys));
+}
+document.addEventListener("keydown", e => {
+  if (!game?.grid || $("dialog").open || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  const onGrid = document.activeElement === game.grid, onButton = document.activeElement?.tagName === "BUTTON";
+  const act = f => { e.preventDefault(); f(); };
+  if (e.key.length === 1 && isLetter(e.key)) act(() => { const v = e.key.toUpperCase(); if (isValue(v)) type(v); });
+  else if (e.key === "Backspace" || e.key === "Delete") act(erase);
+  else if (e.key === "ArrowLeft") act(() => arrow(-1, 0));
+  else if (e.key === "ArrowRight") act(() => arrow(1, 0));
+  else if (e.key === "ArrowUp") act(() => arrow(0, -1));
+  else if (e.key === "ArrowDown") act(() => arrow(0, 1));
+  else if (e.key === " " && !onButton) act(flip);
+  // Tab moves between clues only while the grid has focus. Escape gives Tab back to the page.
+  else if (e.key === "Tab" && onGrid) act(() => step(e.shiftKey ? -1 : 1));
+  else if (e.key === "Escape" && onGrid) act(() => game.grid.blur());
+});
+
+let pinch = null;
+const spread = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+$("board").addEventListener("touchstart", e => { pinch = e.touches.length === 2 && game?.grid ? { from: spread(e.touches), zoom: game.zoom } : null; }, { passive: true });
+$("board").addEventListener("touchmove", e => {
+  if (!pinch || e.touches.length !== 2) return;
+  e.preventDefault();
+  const board = $("board"), box = board.getBoundingClientRect(), old = game.zoom;
+  const x = (e.touches[0].clientX + e.touches[1].clientX) / 2 - box.left, y = (e.touches[0].clientY + e.touches[1].clientY) / 2 - box.top;
+  const left = board.scrollLeft + x, top = board.scrollTop + y;
+  zoomTo(pinch.zoom * spread(e.touches) / pinch.from);
+  board.scrollLeft = left * game.zoom / old - x;
+  board.scrollTop = top * game.zoom / old - y;
+}, { passive: false });
+new ResizeObserver(resize).observe($("board"));
+
+$("join-form").onsubmit = async e => { e.preventDefault(); const problem = await join($("join-code").value, $("join-name").value.trim()); if (problem) toast(problem); };
+$("link-form").onsubmit = e => {
+  e.preventDefault();
+  const text = $("link").value.trim(), id = UUID.exec(text)?.[0];
+  if (!text) return;
+  if (/^https?:\/\/([^/]*\.)?(newyorker|theguardian)\.com\//.test(text)) return toast("That site does not let this page read it. Use the “Send to Crosstalk” bookmark on the puzzle page.");
+  if (id === text) return void openPuzzle(() => loadNewYorker(id));
+  openPuzzle(async () => {
+    need(URL.canParse(text) && /^https?:/.test(text), "That is not a web address");
+    const response = await download(text, "This browser could not read that site. Many sites only allow downloads. Save the file, then use “Open file”.");
+    return { ...parseFile(await response.arrayBuffer()), source: new URL(text).host };
+  });
+};
+const openFile = file => openPuzzle(async () => { need(file.size <= MAX_FILE, "That file is too large to be a puzzle"); return parseFile(await file.arrayBuffer()); });
+$("pick").onclick = () => $("file").click();
+$("file").onchange = () => { if ($("file").files[0]) openFile($("file").files[0]); $("file").value = ""; };
+addEventListener("dragover", e => { if (e.dataTransfer?.types.includes("Files")) e.preventDefault(); });
+addEventListener("drop", e => { const file = e.dataTransfer?.files[0]; if (file) { e.preventDefault(); openFile(file); } });
+$("bookmarklet").href = bookmarklet;
+$("bookmarklet").onclick = e => { e.preventDefault(); toast("Drag this to your bookmarks bar. Then click it on a puzzle page."); };
+$("copy-bookmarklet").onclick = () => Promise.resolve().then(() => navigator.clipboard.writeText(bookmarklet)).then(() => toast("Bookmark copied"), () => toast("Copying was blocked by the browser"));
+$("universal").append(...Array.from({ length: 14 }, (_, i) => {
+  const d = new Date();
+  d.setDate(d.getDate() - i);
+  const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-");
+  return h("button", { textContent: d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }), onclick: () => openPuzzle(() => loadUniversal(day)) });
+}));
+
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveNow(); else if (game) { game.session.refresh(); render(); } });
+addEventListener("pagehide", saveNow);
+
+/** Handles links into this page: an invitation, or a puzzle from the bookmark. */
+function openHash() {
+  const m = /^#(room|tny|guardian)=(.*)$/s.exec(location.hash);
+  if (!m) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  if (m[1] === "room") {
+    const code = normalizeCode(m[2]);
+    if (!code) return toast("That invitation link is incomplete");
+    ask("Join a room", `Room ${formatCode(code)}. The player who made the room must have it open.`, "Your name", "Join", store.name, name => void join(code, name).then(problem => problem && toast(problem)));
+  } else if (m[1] === "tny") { if (UUID.exec(m[2])?.[0] === m[2]) openPuzzle(() => loadNewYorker(m[2])); else toast("That puzzle link is incomplete"); }
+  else openPuzzle(async () => {
+    let data;
+    try { data = JSON.parse(decodeURIComponent(m[2])); } catch { throw new PuzzleError("Unreadable Guardian puzzle"); }
+    return parseGuardian(data);
+  });
+}
+addEventListener("hashchange", openHash);
+showHome();
+openHash();
+</script>
+</body>
+</html>
